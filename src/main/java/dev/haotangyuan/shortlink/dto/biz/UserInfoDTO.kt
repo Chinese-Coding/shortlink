@@ -45,26 +45,4 @@ open class UserInfoDTO(
 
     override fun toString(): String =
         "UserInfoDTO(userId=$userId, username=$username, realName=$realName)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): UserInfoDTOBuilder = UserInfoDTOBuilder()
-    }
-
-    open class UserInfoDTOBuilder internal constructor() {
-        private var userId: String? = null
-        private var username: String? = null
-        private var realName: String? = null
-
-        open fun userId(userId: String?): UserInfoDTOBuilder = apply { this.userId = userId }
-
-        open fun username(username: String?): UserInfoDTOBuilder = apply { this.username = username }
-
-        open fun realName(realName: String?): UserInfoDTOBuilder = apply { this.realName = realName }
-
-        open fun build(): UserInfoDTO = UserInfoDTO(userId, username, realName)
-
-        override fun toString(): String =
-            "UserInfoDTO.UserInfoDTOBuilder(userId=$userId, username=$username, realName=$realName)"
-    }
 }

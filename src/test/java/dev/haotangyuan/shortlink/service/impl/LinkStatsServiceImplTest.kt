@@ -82,21 +82,25 @@ class LinkStatsServiceImplTest {
 
     @Test
     fun groupTotalsUseDistinctVisitorsAcrossTheWholeRange() {
-        val firstDay = LinkAccessStatsDO.builder()
-            .date(Date(1767225600000L))
-            .pv(1)
-            .uv(1)
-            .uip(1)
-            .build()
-        val secondDay = LinkAccessStatsDO.builder()
-            .date(Date(1767312000000L))
-            .pv(1)
-            .uv(1)
-            .uip(1)
-            .build()
+        val firstDay = LinkAccessStatsDO(
+            date = Date(1767225600000L),
+            pv = 1,
+            uv = 1,
+            uip = 1,
+        )
+        val secondDay = LinkAccessStatsDO(
+            date = Date(1767312000000L),
+            pv = 1,
+            uv = 1,
+            uip = 1,
+        )
         `when`(accessStatsMapper.listStatsByGroup(anyNonNull())).thenReturn(listOf(firstDay, secondDay))
         `when`(accessLogsMapper.findPvUvUidStatsByGroup(anyNonNull())).thenReturn(
-            LinkAccessStatsDO.builder().pv(2).uv(1).uip(1).build()
+            LinkAccessStatsDO(
+                pv = 2,
+                uv = 1,
+                uip = 1,
+            )
         )
         `when`(accessStatsMapper.listHourStatsByGroup(anyNonNull())).thenReturn(emptyList())
         `when`(accessStatsMapper.listWeekdayStatsByGroup(anyNonNull())).thenReturn(emptyList())

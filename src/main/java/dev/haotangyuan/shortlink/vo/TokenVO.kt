@@ -75,40 +75,4 @@ open class TokenVO(
     override fun toString(): String =
         "TokenVO(id=$id, tokenMasked=$tokenMasked, name=$name, enableStatus=$enableStatus, " +
             "validDate=$validDate, describe=$describe, updateTime=$updateTime)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): TokenVOBuilder = TokenVOBuilder()
-    }
-
-    open class TokenVOBuilder internal constructor() {
-        private var id: Long? = null
-        private var tokenMasked: String? = null
-        private var name: String? = null
-        private var enableStatus: Int? = null
-        private var validDate: Date? = null
-        private var describe: String? = null
-        private var updateTime: Date? = null
-
-        open fun id(id: Long?): TokenVOBuilder = apply { this.id = id }
-
-        open fun tokenMasked(tokenMasked: String?): TokenVOBuilder = apply { this.tokenMasked = tokenMasked }
-
-        open fun name(name: String?): TokenVOBuilder = apply { this.name = name }
-
-        open fun enableStatus(enableStatus: Int?): TokenVOBuilder = apply { this.enableStatus = enableStatus }
-
-        open fun validDate(validDate: Date?): TokenVOBuilder = apply { this.validDate = validDate }
-
-        open fun describe(describe: String?): TokenVOBuilder = apply { this.describe = describe }
-
-        open fun updateTime(updateTime: Date?): TokenVOBuilder = apply { this.updateTime = updateTime }
-
-        open fun build(): TokenVO = TokenVO(id, tokenMasked, name, enableStatus, validDate, describe, updateTime)
-
-        override fun toString(): String =
-            "TokenVO.TokenVOBuilder(id=$id, tokenMasked=$tokenMasked, name=$name, " +
-            "enableStatus=$enableStatus, validDate=$validDate, describe=$describe, " +
-            "updateTime=$updateTime)"
-    }
 }

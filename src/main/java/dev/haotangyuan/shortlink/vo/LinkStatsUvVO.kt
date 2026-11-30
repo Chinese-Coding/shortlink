@@ -42,26 +42,4 @@ open class LinkStatsUvVO(
 
     override fun toString(): String =
         "LinkStatsUvVO(cnt=$cnt, uvType=$uvType, ratio=$ratio)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsUvVOBuilder = LinkStatsUvVOBuilder()
-    }
-
-    open class LinkStatsUvVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var uvType: String? = null
-        private var ratio: Double? = null
-
-        open fun cnt(cnt: Int?): LinkStatsUvVOBuilder = apply { this.cnt = cnt }
-
-        open fun uvType(uvType: String?): LinkStatsUvVOBuilder = apply { this.uvType = uvType }
-
-        open fun ratio(ratio: Double?): LinkStatsUvVOBuilder = apply { this.ratio = ratio }
-
-        open fun build(): LinkStatsUvVO = LinkStatsUvVO(cnt, uvType, ratio)
-
-        override fun toString(): String =
-            "LinkStatsUvVO.LinkStatsUvVOBuilder(cnt=$cnt, uvType=$uvType, ratio=$ratio)"
-    }
 }

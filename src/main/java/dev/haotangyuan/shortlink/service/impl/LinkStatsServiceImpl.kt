@@ -76,11 +76,11 @@ class LinkStatsServiceImpl(
         val localeCnSum = listedLocaleByShortLink.sumOf { it.cnt ?: 0 }
         listedLocaleByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
-            val localeCNRespDTO = LinkStatsLocaleCNVO.builder()
-                .cnt(each.cnt)
-                .locale(each.province)
-                .ratio(actualRatio)
-                .build()
+            val localeCNRespDTO = LinkStatsLocaleCNVO(
+                cnt = each.cnt,
+                locale = each.province,
+                ratio = actualRatio,
+            )
             localeCnStats.add(localeCNRespDTO)
         }
         // 小时访问详情
@@ -94,10 +94,10 @@ class LinkStatsServiceImpl(
         val topIpStats = ArrayList<LinkStatsTopIpVO>()
         val listTopIpByShortLink = linkAccessLogsMapper.listTopIpByShortLink(linkStatsReqDTO)
         listTopIpByShortLink.forEach { each ->
-            val statsTopIpRespDTO = LinkStatsTopIpVO.builder()
-                .ip(each["ip"]?.toString())
-                .cnt(Integer.parseInt(each["count"].toString()))
-                .build()
+            val statsTopIpRespDTO = LinkStatsTopIpVO(
+                ip = each["ip"]?.toString(),
+                cnt = Integer.parseInt(each["count"].toString()),
+            )
             topIpStats.add(statsTopIpRespDTO)
         }
         // 一周访问详情
@@ -114,11 +114,11 @@ class LinkStatsServiceImpl(
         listBrowserStatsByShortLink.forEach { each ->
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, browserSum)
-            val browserRespDTO = LinkStatsBrowserVO.builder()
-                .cnt(cnt)
-                .browser(each["browser"]?.toString())
-                .ratio(actualRatio)
-                .build()
+            val browserRespDTO = LinkStatsBrowserVO(
+                cnt = cnt,
+                browser = each["browser"]?.toString(),
+                ratio = actualRatio,
+            )
             browserStats.add(browserRespDTO)
         }
         // 操作系统访问详情
@@ -128,11 +128,11 @@ class LinkStatsServiceImpl(
         listOsStatsByShortLink.forEach { each ->
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, osSum)
-            val osRespDTO = LinkStatsOsVO.builder()
-                .cnt(cnt)
-                .os(each["os"]?.toString())
-                .ratio(actualRatio)
-                .build()
+            val osRespDTO = LinkStatsOsVO(
+                cnt = cnt,
+                os = each["os"]?.toString(),
+                ratio = actualRatio,
+            )
             osStats.add(osRespDTO)
         }
         // 访客访问类型详情
@@ -143,17 +143,17 @@ class LinkStatsServiceImpl(
         val uvSum = oldUserCnt + newUserCnt
         val actualOldRatio = calculateRatio(oldUserCnt, uvSum)
         val actualNewRatio = calculateRatio(newUserCnt, uvSum)
-        val newUvRespDTO = LinkStatsUvVO.builder()
-            .uvType("newUser")
-            .cnt(newUserCnt)
-            .ratio(actualNewRatio)
-            .build()
+        val newUvRespDTO = LinkStatsUvVO(
+            uvType = "newUser",
+            cnt = newUserCnt,
+            ratio = actualNewRatio,
+        )
         uvTypeStats.add(newUvRespDTO)
-        val oldUvRespDTO = LinkStatsUvVO.builder()
-            .uvType("oldUser")
-            .cnt(oldUserCnt)
-            .ratio(actualOldRatio)
-            .build()
+        val oldUvRespDTO = LinkStatsUvVO(
+            uvType = "oldUser",
+            cnt = oldUserCnt,
+            ratio = actualOldRatio,
+        )
         uvTypeStats.add(oldUvRespDTO)
         // 访问设备类型详情
         val deviceStats = ArrayList<LinkStatsDeviceVO>()
@@ -161,11 +161,11 @@ class LinkStatsServiceImpl(
         val deviceSum = listDeviceStatsByShortLink.sumOf { it.cnt ?: 0 }
         listDeviceStatsByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
-            val deviceRespDTO = LinkStatsDeviceVO.builder()
-                .cnt(each.cnt)
-                .device(each.device)
-                .ratio(actualRatio)
-                .build()
+            val deviceRespDTO = LinkStatsDeviceVO(
+                cnt = each.cnt,
+                device = each.device,
+                ratio = actualRatio,
+            )
             deviceStats.add(deviceRespDTO)
         }
         // 访问网络类型详情
@@ -174,28 +174,28 @@ class LinkStatsServiceImpl(
         val networkSum = listNetworkStatsByShortLink.sumOf { it.cnt ?: 0 }
         listNetworkStatsByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
-            val networkRespDTO = LinkStatsNetworkVO.builder()
-                .cnt(each.cnt)
-                .network(each.network)
-                .ratio(actualRatio)
-                .build()
+            val networkRespDTO = LinkStatsNetworkVO(
+                cnt = each.cnt,
+                network = each.network,
+                ratio = actualRatio,
+            )
             networkStats.add(networkRespDTO)
         }
-        return LinkStatsVO.builder()
-            .pv(pvUvUidStatsByShortLink.pv ?: 0)
-            .uv(pvUvUidStatsByShortLink.uv ?: 0)
-            .uip(pvUvUidStatsByShortLink.uip ?: 0)
-            .daily(daily)
-            .localeCnStats(localeCnStats)
-            .hourStats(hourStats)
-            .topIpStats(topIpStats)
-            .weekdayStats(weekdayStats)
-            .browserStats(browserStats)
-            .osStats(osStats)
-            .uvTypeStats(uvTypeStats)
-            .deviceStats(deviceStats)
-            .networkStats(networkStats)
-            .build()
+        return LinkStatsVO(
+            pv = pvUvUidStatsByShortLink.pv ?: 0,
+            uv = pvUvUidStatsByShortLink.uv ?: 0,
+            uip = pvUvUidStatsByShortLink.uip ?: 0,
+            daily = daily,
+            localeCnStats = localeCnStats,
+            hourStats = hourStats,
+            topIpStats = topIpStats,
+            weekdayStats = weekdayStats,
+            browserStats = browserStats,
+            osStats = osStats,
+            uvTypeStats = uvTypeStats,
+            deviceStats = deviceStats,
+            networkStats = networkStats,
+        )
     }
 
     override fun shortLinkStatsAccessRecord(
@@ -239,11 +239,11 @@ class LinkStatsServiceImpl(
         val localeCnSum = listedLocaleByGroup.sumOf { it.cnt ?: 0 }
         listedLocaleByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
-            val localeCNRespDTO = LinkStatsLocaleCNVO.builder()
-                .cnt(each.cnt)
-                .locale(each.province)
-                .ratio(actualRatio)
-                .build()
+            val localeCNRespDTO = LinkStatsLocaleCNVO(
+                cnt = each.cnt,
+                locale = each.province,
+                ratio = actualRatio,
+            )
             localeCnStats.add(localeCNRespDTO)
         }
         // 小时访问详情
@@ -259,10 +259,10 @@ class LinkStatsServiceImpl(
         val topIpStats = ArrayList<LinkStatsTopIpVO>()
         val listTopIpByGroup = linkAccessLogsMapper.listTopIpByGroup(groupStatsReqDTO)
         listTopIpByGroup.forEach { each ->
-            val statsTopIpRespDTO = LinkStatsTopIpVO.builder()
-                .ip(each["ip"]?.toString())
-                .cnt(Integer.parseInt(each["count"].toString()))
-                .build()
+            val statsTopIpRespDTO = LinkStatsTopIpVO(
+                ip = each["ip"]?.toString(),
+                cnt = Integer.parseInt(each["count"].toString()),
+            )
             topIpStats.add(statsTopIpRespDTO)
         }
         // 一周访问详情
@@ -281,11 +281,11 @@ class LinkStatsServiceImpl(
         listBrowserStatsByGroup.forEach { each ->
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, browserSum)
-            val browserRespDTO = LinkStatsBrowserVO.builder()
-                .cnt(cnt)
-                .browser(each["browser"]?.toString())
-                .ratio(actualRatio)
-                .build()
+            val browserRespDTO = LinkStatsBrowserVO(
+                cnt = cnt,
+                browser = each["browser"]?.toString(),
+                ratio = actualRatio,
+            )
             browserStats.add(browserRespDTO)
         }
         // 操作系统访问详情
@@ -295,11 +295,11 @@ class LinkStatsServiceImpl(
         listOsStatsByGroup.forEach { each ->
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, osSum)
-            val osRespDTO = LinkStatsOsVO.builder()
-                .cnt(cnt)
-                .os(each["os"]?.toString())
-                .ratio(actualRatio)
-                .build()
+            val osRespDTO = LinkStatsOsVO(
+                cnt = cnt,
+                os = each["os"]?.toString(),
+                ratio = actualRatio,
+            )
             osStats.add(osRespDTO)
         }
         // 访问设备类型详情
@@ -308,11 +308,11 @@ class LinkStatsServiceImpl(
         val deviceSum = listDeviceStatsByGroup.sumOf { it.cnt ?: 0 }
         listDeviceStatsByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
-            val deviceRespDTO = LinkStatsDeviceVO.builder()
-                .cnt(each.cnt)
-                .device(each.device)
-                .ratio(actualRatio)
-                .build()
+            val deviceRespDTO = LinkStatsDeviceVO(
+                cnt = each.cnt,
+                device = each.device,
+                ratio = actualRatio,
+            )
             deviceStats.add(deviceRespDTO)
         }
         // 访问网络类型详情
@@ -321,28 +321,28 @@ class LinkStatsServiceImpl(
         val networkSum = listNetworkStatsByGroup.sumOf { it.cnt ?: 0 }
         listNetworkStatsByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
-            val networkRespDTO = LinkStatsNetworkVO.builder()
-                .cnt(each.cnt)
-                .network(each.network)
-                .ratio(actualRatio)
-                .build()
+            val networkRespDTO = LinkStatsNetworkVO(
+                cnt = each.cnt,
+                network = each.network,
+                ratio = actualRatio,
+            )
             networkStats.add(networkRespDTO)
         }
 
-        return LinkStatsVO.builder()
-            .pv(totalPv)
-            .uv(totalUv)
-            .uip(totalUip)
-            .daily(daily)
-            .localeCnStats(localeCnStats)
-            .hourStats(hourStats)
-            .topIpStats(topIpStats)
-            .weekdayStats(weekdayStats)
-            .browserStats(browserStats)
-            .osStats(osStats)
-            .deviceStats(deviceStats)
-            .networkStats(networkStats)
-            .build()
+        return LinkStatsVO(
+            pv = totalPv,
+            uv = totalUv,
+            uip = totalUip,
+            daily = daily,
+            localeCnStats = localeCnStats,
+            hourStats = hourStats,
+            topIpStats = topIpStats,
+            weekdayStats = weekdayStats,
+            browserStats = browserStats,
+            osStats = osStats,
+            deviceStats = deviceStats,
+            networkStats = networkStats,
+        )
     }
 
     override fun groupShortLinkStatsAccessRecord(
@@ -386,12 +386,12 @@ class LinkStatsServiceImpl(
             .map { each -> DateUtil.formatDate(each) }
             .map { date ->
                 val dailyStats = statsByDate[date]
-                LinkStatsAccessDailyVO.builder()
-                    .date(date)
-                    .pv(dailyStats?.pv ?: 0)
-                    .uv(dailyStats?.uv ?: 0)
-                    .uip(dailyStats?.uip ?: 0)
-                    .build()
+                LinkStatsAccessDailyVO(
+                    date = date,
+                    pv = dailyStats?.pv ?: 0,
+                    uv = dailyStats?.uv ?: 0,
+                    uip = dailyStats?.uip ?: 0,
+                )
             }
             .toList()
     }

@@ -163,10 +163,10 @@ class LinkStatsSaver(
         var isFirstVisit = false
         if (StrUtil.isNotBlank(visitorId)) {
             val affected = linkFirstVisitMapper.insertIgnore(
-                LinkFirstVisitDO.builder()
-                    .fullShortUrl(fullShortUrl)
-                    .visitorId(visitorId)
-                    .build()
+                LinkFirstVisitDO(
+                    fullShortUrl = fullShortUrl,
+                    visitorId = visitorId,
+                )
             )
             isFirstVisit = affected > 0
         }
@@ -177,18 +177,18 @@ class LinkStatsSaver(
             .joinToString("-")
             .ifBlank { null }
         linkAccessLogsMapper.insert(
-            LinkAccessLogsDO.builder()
-                .fullShortUrl(fullShortUrl)
-                .visitorId(visitorId)
-                .ip(uip)
-                .browser(statsRecord.browser)
-                .os(statsRecord.os)
-                .network(geoInfo.isp)
-                .device(statsRecord.device)
-                .locale(locale)
-                .firstFlag(isFirstVisit)
-                .messageId(messageId)
-                .build()
+            LinkAccessLogsDO(
+                fullShortUrl = fullShortUrl,
+                visitorId = visitorId,
+                ip = uip,
+                browser = statsRecord.browser,
+                os = statsRecord.os,
+                network = geoInfo.isp,
+                device = statsRecord.device,
+                locale = locale,
+                firstFlag = isFirstVisit,
+                messageId = messageId,
+            )
         )
 
         val uvDeltaInt = uvDelta?.toInt() ?: 0
@@ -196,68 +196,68 @@ class LinkStatsSaver(
 
         // 3. 地区统计
         linkLocaleStatsMapper.shortLinkLocaleStats(
-            LinkLocaleStatsDO.builder()
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .cnt(1)
-                .province(geoInfo.province)
-                .city(geoInfo.city)
-                .adcode(geoInfo.adcode)
-                .country(geoInfo.country)
-                .build()
+            LinkLocaleStatsDO(
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+                cnt = 1,
+                province = geoInfo.province,
+                city = geoInfo.city,
+                adcode = geoInfo.adcode,
+                country = geoInfo.country,
+            )
         )
 
         // 4. 操作系统统计
         linkOsStatsMapper.shortLinkOsStats(
-            LinkOsStatsDO.builder()
-                .os(statsRecord.os)
-                .cnt(1)
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .build()
+            LinkOsStatsDO(
+                os = statsRecord.os,
+                cnt = 1,
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+            )
         )
 
         // 5. 浏览器统计
         linkBrowserStatsMapper.shortLinkBrowserStats(
-            LinkBrowserStatsDO.builder()
-                .browser(statsRecord.browser)
-                .cnt(1)
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .build()
+            LinkBrowserStatsDO(
+                browser = statsRecord.browser,
+                cnt = 1,
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+            )
         )
 
         // 6. 设备统计
         linkDeviceStatsMapper.shortLinkDeviceStats(
-            LinkDeviceStatsDO.builder()
-                .device(statsRecord.device)
-                .cnt(1)
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .build()
+            LinkDeviceStatsDO(
+                device = statsRecord.device,
+                cnt = 1,
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+            )
         )
 
         // 7. 网络统计
         linkNetworkStatsMapper.shortLinkNetworkStats(
-            LinkNetworkStatsDO.builder()
-                .network(geoInfo.isp)
-                .cnt(1)
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .build()
+            LinkNetworkStatsDO(
+                network = geoInfo.isp,
+                cnt = 1,
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+            )
         )
 
         // 8. 访问统计（PV/UV/UIP）
         linkAccessStatsMapper.shortLinkAccessStats(
-            LinkAccessStatsDO.builder()
-                .pv(1)
-                .uv(uvDeltaInt)
-                .uip(uipDeltaInt)
-                .hour(zoned.hour)
-                .weekday(zoned.dayOfWeek.value)
-                .fullShortUrl(fullShortUrl)
-                .date(statsDate)
-                .build()
+            LinkAccessStatsDO(
+                pv = 1,
+                uv = uvDeltaInt,
+                uip = uipDeltaInt,
+                hour = zoned.hour,
+                weekday = zoned.dayOfWeek.value,
+                fullShortUrl = fullShortUrl,
+                date = statsDate,
+            )
         )
 
         // 9. 更新 link 表统计

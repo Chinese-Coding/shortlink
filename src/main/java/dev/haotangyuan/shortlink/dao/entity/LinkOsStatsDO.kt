@@ -64,33 +64,4 @@ open class LinkOsStatsDO(
 
     override fun toString(): String =
         "LinkOsStatsDO(id=$id, fullShortUrl=$fullShortUrl, date=$date, cnt=$cnt, os=$os)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkOsStatsDOBuilder = LinkOsStatsDOBuilder()
-    }
-
-    open class LinkOsStatsDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var date: Date? = null
-        private var cnt: Int? = null
-        private var os: String? = null
-
-        open fun id(id: Long?): LinkOsStatsDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkOsStatsDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun date(date: Date?): LinkOsStatsDOBuilder = apply { this.date = date }
-
-        open fun cnt(cnt: Int?): LinkOsStatsDOBuilder = apply { this.cnt = cnt }
-
-        open fun os(os: String?): LinkOsStatsDOBuilder = apply { this.os = os }
-
-        open fun build(): LinkOsStatsDO = LinkOsStatsDO(id, fullShortUrl, date, cnt, os)
-
-        override fun toString(): String =
-            "LinkOsStatsDO.LinkOsStatsDOBuilder(id=$id, fullShortUrl=$fullShortUrl, date=$date, " +
-            "cnt=$cnt, os=$os)"
-    }
 }

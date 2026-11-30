@@ -43,15 +43,15 @@ class TokenServiceImpl(
         val token = UUID.randomUUID().toString().replace("-", "")
         val tokenHash = sha256Hex(token)
         val last4 = token.substring(maxOf(0, token.length - 4))
-        val entity = TokenDO.builder()
-            .username(username)
-            .tokenHash(tokenHash)
-            .tokenLast4(last4)
-            .name(StrUtil.blankToDefault(req.name, "默认令牌"))
-            .enableStatus(0)
-            .validDate(req.validDate)
-            .describe(req.describe)
-            .build()
+        val entity = TokenDO(
+            username = username,
+            tokenHash = tokenHash,
+            tokenLast4 = last4,
+            name = StrUtil.blankToDefault(req.name, "默认令牌"),
+            enableStatus = 0,
+            validDate = req.validDate,
+            describe = req.describe,
+        )
         if (baseMapper.insert(entity) < 1) {
             throw ClientException("创建令牌失败")
         }
@@ -67,15 +67,15 @@ class TokenServiceImpl(
             .orderByDesc(TokenDO::updateTime)
         val list: List<TokenDO> = baseMapper.selectList(qw)
         return list.map { each ->
-            TokenVO.builder()
-                .id(each.id)
-                .name(each.name)
-                .enableStatus(each.enableStatus)
-                .validDate(each.validDate)
-                .describe(each.describe)
-                .updateTime(each.updateTime)
-                .tokenMasked(mask(each.tokenLast4))
-                .build()
+            TokenVO(
+                id = each.id,
+                name = each.name,
+                enableStatus = each.enableStatus,
+                validDate = each.validDate,
+                describe = each.describe,
+                updateTime = each.updateTime,
+                tokenMasked = mask(each.tokenLast4),
+            )
         }
     }
 

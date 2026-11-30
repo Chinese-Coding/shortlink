@@ -42,26 +42,4 @@ open class LinkStatsBrowserVO(
 
     override fun toString(): String =
         "LinkStatsBrowserVO(cnt=$cnt, browser=$browser, ratio=$ratio)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsBrowserVOBuilder = LinkStatsBrowserVOBuilder()
-    }
-
-    open class LinkStatsBrowserVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var browser: String? = null
-        private var ratio: Double? = null
-
-        open fun cnt(cnt: Int?): LinkStatsBrowserVOBuilder = apply { this.cnt = cnt }
-
-        open fun browser(browser: String?): LinkStatsBrowserVOBuilder = apply { this.browser = browser }
-
-        open fun ratio(ratio: Double?): LinkStatsBrowserVOBuilder = apply { this.ratio = ratio }
-
-        open fun build(): LinkStatsBrowserVO = LinkStatsBrowserVO(cnt, browser, ratio)
-
-        override fun toString(): String =
-            "LinkStatsBrowserVO.LinkStatsBrowserVOBuilder(cnt=$cnt, browser=$browser, ratio=$ratio)"
-    }
 }

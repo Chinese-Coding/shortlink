@@ -35,23 +35,4 @@ open class LinkBatchCreateVO(
 
     override fun toString(): String =
         "LinkBatchCreateVO(total=$total, baseLinkInfos=$baseLinkInfos)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkBatchCreateVOBuilder = LinkBatchCreateVOBuilder()
-    }
-
-    open class LinkBatchCreateVOBuilder internal constructor() {
-        private var total: Int? = null
-        private var baseLinkInfos: MutableList<LinkBaseInfoVO>? = null
-
-        open fun total(total: Int?): LinkBatchCreateVOBuilder = apply { this.total = total }
-
-        open fun baseLinkInfos(baseLinkInfos: MutableList<LinkBaseInfoVO>?): LinkBatchCreateVOBuilder = apply { this.baseLinkInfos = baseLinkInfos }
-
-        open fun build(): LinkBatchCreateVO = LinkBatchCreateVO(total, baseLinkInfos)
-
-        override fun toString(): String =
-            "LinkBatchCreateVO.LinkBatchCreateVOBuilder(total=$total, baseLinkInfos=$baseLinkInfos)"
-    }
 }

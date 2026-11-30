@@ -44,7 +44,10 @@ class LinkTodayStatsQueryTest {
         val redisTemplate = mock(StringRedisTemplate::class.java)
         val mapper = mock(LinkAccessStatsMapper::class.java)
         `when`(mapper.listTodayPvByShortUrls(anyList(), anyNonNull<Date>())).thenReturn(
-            listOf(LinkAccessStatsDO.builder().fullShortUrl("s/one").pv(7).build())
+            listOf(LinkAccessStatsDO(
+                fullShortUrl = "s/one",
+                pv = 7,
+            ))
         )
         `when`(redisTemplate.execute<List<*>>(any(), anyList<String>(), eq("s/one,s/two")))
             .thenReturn(listOf(11L, 12L), listOf(21L, 22L))

@@ -42,7 +42,11 @@ class GroupServiceImplTest {
         )
         ReflectionTestUtils.setField(service, "baseMapper", groupMapper)
         `when`(groupMapper.selectList(any())).thenReturn(
-            listOf(GroupDO.builder().gid("group-1").name("Empty").username("alice").build())
+            listOf(GroupDO(
+                gid = "group-1",
+                name = "Empty",
+                username = "alice",
+            ))
         )
         `when`(linkService.listGroupLinkCount(listOf("group-1"))).thenReturn(emptyList())
         UserContext.setUsername("alice")

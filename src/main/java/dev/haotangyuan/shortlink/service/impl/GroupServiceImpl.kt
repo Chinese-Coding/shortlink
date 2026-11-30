@@ -66,12 +66,12 @@ class GroupServiceImpl(
             do {
                 gid = RandomGenerator.generateRandom()
             } while (hasGid(username, gid))
-            val groupDO = GroupDO.builder()
-                .gid(gid)
-                .sortOrder(0)
-                .username(username)
-                .name(normalizedName)
-                .build()
+            val groupDO = GroupDO(
+                gid = gid,
+                sortOrder = 0,
+                username = username,
+                name = normalizedName,
+            )
             if (baseMapper.insert(groupDO) < 1) {
                 throw ClientException("创建分组失败")
             }
@@ -142,9 +142,9 @@ class GroupServiceImpl(
             throw ClientException("分组排序参数不正确")
         }
         groupSortReqDTOs.forEach { groupSortReqDTO ->
-            val groupDO = GroupDO.builder()
-                .sortOrder(groupSortReqDTO.sortOrder)
-                .build()
+            val groupDO = GroupDO(
+                sortOrder = groupSortReqDTO.sortOrder,
+            )
             val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
                 .eq(GroupDO::delFlag, 0)
                 .eq(GroupDO::username, UserContext.getUsername())

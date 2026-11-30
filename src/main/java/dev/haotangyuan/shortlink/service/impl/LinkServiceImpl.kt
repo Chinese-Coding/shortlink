@@ -139,28 +139,28 @@ class LinkServiceImpl(
             .append(shortCode)
             .toString()
         // t_link 按 gid 分片，保存跳转地址、有效期和初始统计值等详情。
-        val shortLinkDO = LinkDO.builder()
-            .domain(createLinkDefaultDomain)
-            .originUrl(linkCreateReqDTO.originUrl)
-            .gid(linkCreateReqDTO.gid)
-            .createdType(linkCreateReqDTO.createdType)
-            .validDateType(linkCreateReqDTO.validDateType)
-            .validDate(linkCreateReqDTO.validDate)
-            .describe(linkCreateReqDTO.describe)
-            .shortUri(shortCode)
-            .enableStatus(0)
-            .totalPv(0)
-            .totalUv(0)
-            .totalUip(0)
-            .delTime(0L)
-            .fullShortUrl(fullShortUrl)
-            .favicon(linkUtil.getFavicon(linkCreateReqDTO.originUrl))
-            .build()
+        val shortLinkDO = LinkDO(
+            domain = createLinkDefaultDomain,
+            originUrl = linkCreateReqDTO.originUrl,
+            gid = linkCreateReqDTO.gid,
+            createdType = linkCreateReqDTO.createdType,
+            validDateType = linkCreateReqDTO.validDateType,
+            validDate = linkCreateReqDTO.validDate,
+            describe = linkCreateReqDTO.describe,
+            shortUri = shortCode,
+            enableStatus = 0,
+            totalPv = 0,
+            totalUv = 0,
+            totalUip = 0,
+            delTime = 0L,
+            fullShortUrl = fullShortUrl,
+            favicon = linkUtil.getFavicon(linkCreateReqDTO.originUrl),
+        )
         // t_link_goto 按完整短链分片。跳转缓存未命中时，先查出 gid，再定位详情分片。
-        val linkGotoDO = LinkGotoDO.builder()
-            .fullShortUrl(fullShortUrl)
-            .gid(linkCreateReqDTO.gid)
-            .build()
+        val linkGotoDO = LinkGotoDO(
+            fullShortUrl = fullShortUrl,
+            gid = linkCreateReqDTO.gid,
+        )
         // 任一条记录写入失败都会使创建事务回滚。
         try {
             if (baseMapper.insert(shortLinkDO) < 1 || linkGotoMapper.insert(linkGotoDO) < 1) {
@@ -177,11 +177,11 @@ class LinkServiceImpl(
         shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
         // 事务提交后写入跳转映射并清理空值缓存。预热失败仅记录日志。
         warmRedirectCacheAfterCommit(fullShortUrl, originUrl, linkCreateReqDTO.validDate)
-        return LinkCreateVO.builder()
-            .fullShortUrl("http://" + shortLinkDO.fullShortUrl)
-            .originUrl(linkCreateReqDTO.originUrl)
-            .gid(linkCreateReqDTO.gid)
-            .build()
+        return LinkCreateVO(
+            fullShortUrl = "http://" + shortLinkDO.fullShortUrl,
+            originUrl = linkCreateReqDTO.originUrl,
+            gid = linkCreateReqDTO.gid,
+        )
     }
 
     @Transactional(rollbackFor = [Exception::class])
@@ -208,20 +208,18 @@ class LinkServiceImpl(
                 .eq(LinkDO::delFlag, 0)
                 .eq(LinkDO::enableStatus, 0)
                 .set(linkUpdateReqDTO.validDateType == ValidDateTypeEnum.PERMANENT.type, LinkDO::validDate, null)
-            val linkDO = LinkDO.builder()
-                .domain(hasLinkDO.domain)
-                .shortUri(hasLinkDO.shortUri)
-                .favicon(
-                    if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
-                    else linkUtil.getFavicon(linkUpdateReqDTO.originUrl)
-                )
-                .createdType(hasLinkDO.createdType)
-                .gid(linkUpdateReqDTO.gid)
-                .originUrl(linkUpdateReqDTO.originUrl)
-                .describe(linkUpdateReqDTO.describe)
-                .validDateType(linkUpdateReqDTO.validDateType)
-                .validDate(linkUpdateReqDTO.validDate)
-                .build()
+            val linkDO = LinkDO(
+                domain = hasLinkDO.domain,
+                shortUri = hasLinkDO.shortUri,
+                favicon = if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
+                    else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
+                createdType = hasLinkDO.createdType,
+                gid = linkUpdateReqDTO.gid,
+                originUrl = linkUpdateReqDTO.originUrl,
+                describe = linkUpdateReqDTO.describe,
+                validDateType = linkUpdateReqDTO.validDateType,
+                validDate = linkUpdateReqDTO.validDate,
+            )
             if (baseMapper.update(linkDO, updateWrapper) < 1) {
                 throw ClientException("短链接更新失败，请刷新后重试")
             }
@@ -236,33 +234,31 @@ class LinkServiceImpl(
                     .eq(LinkDO::delFlag, 0)
                     .eq(LinkDO::delTime, 0L)
                     .eq(LinkDO::enableStatus, 0)
-                val delLinkDO = LinkDO.builder()
-                    .delTime(System.currentTimeMillis())
-                    .build()
+                val delLinkDO = LinkDO(
+                    delTime = System.currentTimeMillis(),
+                )
                 delLinkDO.delFlag = 1
                 if (baseMapper.update(delLinkDO, linkUpdateWrapper) < 1) {
                     throw ClientException("短链接更新失败，请刷新后重试")
                 }
-                val linkDO = LinkDO.builder()
-                    .domain(hasLinkDO.domain)
-                    .originUrl(linkUpdateReqDTO.originUrl)
-                    .gid(linkUpdateReqDTO.gid)
-                    .createdType(hasLinkDO.createdType)
-                    .validDateType(linkUpdateReqDTO.validDateType)
-                    .validDate(linkUpdateReqDTO.validDate)
-                    .describe(linkUpdateReqDTO.describe)
-                    .shortUri(hasLinkDO.shortUri)
-                    .enableStatus(hasLinkDO.enableStatus)
-                    .totalPv(hasLinkDO.totalPv)
-                    .totalUv(hasLinkDO.totalUv)
-                    .totalUip(hasLinkDO.totalUip)
-                    .fullShortUrl(hasLinkDO.fullShortUrl)
-                    .favicon(
-                        if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
-                        else linkUtil.getFavicon(linkUpdateReqDTO.originUrl)
-                    )
-                    .delTime(0L)
-                    .build()
+                val linkDO = LinkDO(
+                    domain = hasLinkDO.domain,
+                    originUrl = linkUpdateReqDTO.originUrl,
+                    gid = linkUpdateReqDTO.gid,
+                    createdType = hasLinkDO.createdType,
+                    validDateType = linkUpdateReqDTO.validDateType,
+                    validDate = linkUpdateReqDTO.validDate,
+                    describe = linkUpdateReqDTO.describe,
+                    shortUri = hasLinkDO.shortUri,
+                    enableStatus = hasLinkDO.enableStatus,
+                    totalPv = hasLinkDO.totalPv,
+                    totalUv = hasLinkDO.totalUv,
+                    totalUip = hasLinkDO.totalUip,
+                    fullShortUrl = hasLinkDO.fullShortUrl,
+                    favicon = if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
+                        else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
+                    delTime = 0L,
+                )
                 if (baseMapper.insert(linkDO) < 1) {
                     throw ClientException("短链接更新失败，请稍后重试")
                 }
@@ -466,20 +462,20 @@ class LinkServiceImpl(
             try {
                 val shortLink = transactionTemplate.execute { createLink(shortLinkCreateReqDTO) }
                     ?: throw ServiceException("短链接创建失败，请稍后重试")
-                val linkBaseInfoRespDTO = LinkBaseInfoVO.builder()
-                    .fullShortUrl(shortLink.fullShortUrl)
-                    .originUrl(shortLink.originUrl)
-                    .describe(desc)
-                    .build()
+                val linkBaseInfoRespDTO = LinkBaseInfoVO(
+                    fullShortUrl = shortLink.fullShortUrl,
+                    originUrl = shortLink.originUrl,
+                    describe = desc,
+                )
                 result.add(linkBaseInfoRespDTO)
             } catch (ex: Exception) {
                 logger.warn("批量创建第 {} 项失败，异常类型={}", i + 1, ex.javaClass.simpleName)
             }
         }
-        return LinkBatchCreateVO.builder()
-            .total(result.size)
-            .baseLinkInfos(result)
-            .build()
+        return LinkBatchCreateVO(
+            total = result.size,
+            baseLinkInfos = result,
+        )
     }
 
     private fun normalizeValidDate(validDate: Date?): Date {
@@ -562,15 +558,15 @@ class LinkServiceImpl(
         val os = LinkUtil.getOs(httpRequest)
         val browser = LinkUtil.getBrowser(httpRequest)
         val device = LinkUtil.getDevice(httpRequest)
-        return LinkStatsRecordDTO.builder()
-            .fullShortUrl(fullShortUrl)
-            .visitorId(visitorId.get())
-            .uip(uip)
-            .os(os)
-            .browser(browser)
-            .device(device)
-            .accessTime(Date())
-            .build()
+        return LinkStatsRecordDTO(
+            fullShortUrl = fullShortUrl,
+            visitorId = visitorId.get(),
+            uip = uip,
+            os = os,
+            browser = browser,
+            device = device,
+            accessTime = Date(),
+        )
     }
 
     override fun linkStats(linkStatsRecordDTO: LinkStatsRecordDTO) {

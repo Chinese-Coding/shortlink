@@ -64,33 +64,4 @@ open class LinkDeviceStatsDO(
 
     override fun toString(): String =
         "LinkDeviceStatsDO(id=$id, fullShortUrl=$fullShortUrl, date=$date, cnt=$cnt, device=$device)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkDeviceStatsDOBuilder = LinkDeviceStatsDOBuilder()
-    }
-
-    open class LinkDeviceStatsDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var date: Date? = null
-        private var cnt: Int? = null
-        private var device: String? = null
-
-        open fun id(id: Long?): LinkDeviceStatsDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkDeviceStatsDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun date(date: Date?): LinkDeviceStatsDOBuilder = apply { this.date = date }
-
-        open fun cnt(cnt: Int?): LinkDeviceStatsDOBuilder = apply { this.cnt = cnt }
-
-        open fun device(device: String?): LinkDeviceStatsDOBuilder = apply { this.device = device }
-
-        open fun build(): LinkDeviceStatsDO = LinkDeviceStatsDO(id, fullShortUrl, date, cnt, device)
-
-        override fun toString(): String =
-            "LinkDeviceStatsDO.LinkDeviceStatsDOBuilder(id=$id, fullShortUrl=$fullShortUrl, date=$date, " +
-            "cnt=$cnt, device=$device)"
-    }
 }

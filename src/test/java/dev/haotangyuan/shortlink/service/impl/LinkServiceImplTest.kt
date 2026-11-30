@@ -118,20 +118,20 @@ class LinkServiceImplTest {
         )
         ReflectionTestUtils.setField(service, "baseMapper", linkMapper)
         val validDate = Date(System.currentTimeMillis() + 86_400_000L)
-        val existing = LinkDO.builder()
-            .domain("short.example")
-            .shortUri("abc123")
-            .fullShortUrl("short.example/abc123")
-            .originUrl("https://github.com/openai")
-            .gid("group-1")
-            .createdType(0)
-            .validDateType(1)
-            .validDate(validDate)
-            .enableStatus(0)
-            .totalPv(1)
-            .totalUv(1)
-            .totalUip(1)
-            .build()
+        val existing = LinkDO(
+            domain = "short.example",
+            shortUri = "abc123",
+            fullShortUrl = "short.example/abc123",
+            originUrl = "https://github.com/openai",
+            gid = "group-1",
+            createdType = 0,
+            validDateType = 1,
+            validDate = validDate,
+            enableStatus = 0,
+            totalPv = 1,
+            totalUv = 1,
+            totalUip = 1,
+        )
         `when`(linkMapper.selectOne(anyNonNull<Wrapper<LinkDO>>())).thenReturn(existing)
         `when`(linkMapper.update(anyNonNull<LinkDO>(), anyNonNull<Wrapper<LinkDO>>())).thenReturn(1)
         `when`(linkMapper.insert(anyNonNull<LinkDO>())).thenReturn(1)
@@ -169,11 +169,11 @@ class LinkServiceImplTest {
     fun batchCreateRunsEachItemInTransaction() {
         val transactionTemplate = mock(TransactionTemplate::class.java)
         `when`(transactionTemplate.execute(anyNonNull<TransactionCallback<LinkCreateVO>>())).thenReturn(
-            LinkCreateVO.builder()
-                .fullShortUrl("http://127.0.0.1:8068/abc123")
-                .originUrl("https://example.com")
-                .gid("group-1")
-                .build()
+            LinkCreateVO(
+                fullShortUrl = "http://127.0.0.1:8068/abc123",
+                originUrl = "https://example.com",
+                gid = "group-1",
+            )
         )
         val service = newService(transactionTemplate = transactionTemplate)
         val request = LinkBatchCreateReqDTO()

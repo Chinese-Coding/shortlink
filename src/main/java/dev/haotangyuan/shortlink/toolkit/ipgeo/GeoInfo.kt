@@ -60,32 +60,5 @@ open class GeoInfo(
     companion object {
         @JvmStatic
         fun unknown(): GeoInfo = GeoInfo("Unknown", "Unknown", "Unknown", "Unknown", "Unknown")
-
-        @JvmStatic
-        fun builder(): GeoInfoBuilder = GeoInfoBuilder()
-    }
-
-    open class GeoInfoBuilder internal constructor() {
-        private var country: String? = null
-        private var province: String? = null
-        private var city: String? = null
-        private var adcode: String? = null
-        private var isp: String? = null
-
-        open fun country(country: String?): GeoInfoBuilder = apply { this.country = country }
-
-        open fun province(province: String?): GeoInfoBuilder = apply { this.province = province }
-
-        open fun city(city: String?): GeoInfoBuilder = apply { this.city = city }
-
-        open fun adcode(adcode: String?): GeoInfoBuilder = apply { this.adcode = adcode }
-
-        open fun isp(isp: String?): GeoInfoBuilder = apply { this.isp = isp }
-
-        open fun build(): GeoInfo = GeoInfo(country, province, city, adcode, isp)
-
-        override fun toString(): String =
-            "GeoInfo.GeoInfoBuilder(country=$country, province=$province, city=$city, " +
-            "adcode=$adcode, isp=$isp)"
     }
 }

@@ -42,26 +42,4 @@ open class LinkStatsNetworkVO(
 
     override fun toString(): String =
         "LinkStatsNetworkVO(cnt=$cnt, network=$network, ratio=$ratio)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsNetworkVOBuilder = LinkStatsNetworkVOBuilder()
-    }
-
-    open class LinkStatsNetworkVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var network: String? = null
-        private var ratio: Double? = null
-
-        open fun cnt(cnt: Int?): LinkStatsNetworkVOBuilder = apply { this.cnt = cnt }
-
-        open fun network(network: String?): LinkStatsNetworkVOBuilder = apply { this.network = network }
-
-        open fun ratio(ratio: Double?): LinkStatsNetworkVOBuilder = apply { this.ratio = ratio }
-
-        open fun build(): LinkStatsNetworkVO = LinkStatsNetworkVO(cnt, network, ratio)
-
-        override fun toString(): String =
-            "LinkStatsNetworkVO.LinkStatsNetworkVOBuilder(cnt=$cnt, network=$network, ratio=$ratio)"
-    }
 }

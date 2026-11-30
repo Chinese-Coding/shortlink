@@ -48,10 +48,10 @@ class AiSessionServiceImplTest {
 
     @Test
     fun rejectsExistingSessionOwnedByAnotherUser() {
-        val existingSession = AiSessionDO.builder()
-            .sessionId("shared-session")
-            .username("bob")
-            .build()
+        val existingSession = AiSessionDO(
+            sessionId = "shared-session",
+            username = "bob",
+        )
         `when`(aiSessionMapper.selectOne(any())).thenReturn(existingSession)
 
         assertThrows(ClientException::class.java) { service.getOrCreateSession("shared-session") }

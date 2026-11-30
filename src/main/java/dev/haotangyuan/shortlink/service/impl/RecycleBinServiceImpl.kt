@@ -36,10 +36,10 @@ class RecycleBinServiceImpl(
             .eq(LinkDO::gid, recycleBinSaveReqDTO.gid)
             .eq(LinkDO::enableStatus, 0)
             .eq(LinkDO::delFlag, 0)
-        val linkDO = LinkDO.builder()
-            .enableStatus(1)
-            .delTime(System.currentTimeMillis())
-            .build()
+        val linkDO = LinkDO(
+            enableStatus = 1,
+            delTime = System.currentTimeMillis(),
+        )
         if (baseMapper.update(linkDO, updateWrapper) < 1) {
             throw ClientException("短链接记录不存在")
         }
@@ -73,9 +73,9 @@ class RecycleBinServiceImpl(
             .eq(LinkDO::gid, recycleBinRestoreReqDTO.gid)
             .eq(LinkDO::enableStatus, 1)
             .eq(LinkDO::delFlag, 0)
-        val linkDO = LinkDO.builder()
-            .enableStatus(0)
-            .build()
+        val linkDO = LinkDO(
+            enableStatus = 0,
+        )
         if (baseMapper.update(linkDO, updateWrapper) < 1) {
             throw ClientException("短链接记录不存在")
         }
@@ -89,9 +89,9 @@ class RecycleBinServiceImpl(
             .eq(LinkDO::gid, recycleBinRemoveReqDTO.gid)
             .eq(LinkDO::enableStatus, 1)
             .eq(LinkDO::delFlag, 0)
-        val delLinkDO = LinkDO.builder()
-            .delTime(System.currentTimeMillis())
-            .build()
+        val delLinkDO = LinkDO(
+            delTime = System.currentTimeMillis(),
+        )
         delLinkDO.delFlag = 1
         if (baseMapper.update(delLinkDO, updateWrapper) < 1) {
             throw ClientException("短链接记录不存在")

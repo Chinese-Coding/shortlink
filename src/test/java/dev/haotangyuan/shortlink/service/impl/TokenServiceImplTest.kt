@@ -33,11 +33,11 @@ class TokenServiceImplTest {
         val stringRedisTemplate = mock(StringRedisTemplate::class.java)
         val service = TokenServiceImpl(stringRedisTemplate)
         ReflectionTestUtils.setField(service, "baseMapper", tokenMapper)
-        val token = TokenDO.builder()
-            .id(1L)
-            .username("alice")
-            .tokenHash("hash")
-            .build()
+        val token = TokenDO(
+            id = 1L,
+            username = "alice",
+            tokenHash = "hash",
+        )
         token.delFlag = 0
         `when`(tokenMapper.selectById(1L)).thenReturn(token)
         `when`(stringRedisTemplate.delete(String.format(API_TOKEN_HASH_KEY, "hash")))
@@ -55,12 +55,12 @@ class TokenServiceImplTest {
         val stringRedisTemplate = mock(StringRedisTemplate::class.java)
         val service = TokenServiceImpl(stringRedisTemplate)
         ReflectionTestUtils.setField(service, "baseMapper", tokenMapper)
-        val token = TokenDO.builder()
-            .id(1L)
-            .username("alice")
-            .tokenHash("hash")
-            .enableStatus(0)
-            .build()
+        val token = TokenDO(
+            id = 1L,
+            username = "alice",
+            tokenHash = "hash",
+            enableStatus = 0,
+        )
         token.delFlag = 0
         `when`(tokenMapper.selectById(1L)).thenReturn(token)
         `when`(stringRedisTemplate.delete(String.format(API_TOKEN_HASH_KEY, "hash")))

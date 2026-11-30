@@ -40,11 +40,11 @@ class AiSessionServiceImpl(
             return
         }
         // 不存在则创建
-        val session = AiSessionDO.builder()
-            .sessionId(sessionId)
-            .username(username)
-            .title("新对话")
-            .build()
+        val session = AiSessionDO(
+            sessionId = sessionId,
+            username = username,
+            title = "新对话",
+        )
         if (baseMapper.insert(session) < 1) {
             throw ClientException("创建会话失败")
         }
@@ -57,12 +57,12 @@ class AiSessionServiceImpl(
             .eq(AiSessionDO::delFlag, 0)
             .orderByDesc(AiSessionDO::updateTime)
         return baseMapper.selectList(qw).map { s ->
-            AiSessionVO.builder()
-                .sessionId(s.sessionId)
-                .title(s.title)
-                .createTime(s.createTime)
-                .updateTime(s.updateTime)
-                .build()
+            AiSessionVO(
+                sessionId = s.sessionId,
+                title = s.title,
+                createTime = s.createTime,
+                updateTime = s.updateTime,
+            )
         }
     }
 
@@ -74,11 +74,11 @@ class AiSessionServiceImpl(
             .orderByAsc(AiMessageDO::createTime)
             .orderByAsc(AiMessageDO::id)
         return aiMessageMapper.selectList(qw).map { m ->
-            AiMessageVO.builder()
-                .role(m.role)
-                .content(m.content)
-                .createTime(m.createTime)
-                .build()
+            AiMessageVO(
+                role = m.role,
+                content = m.content,
+                createTime = m.createTime,
+            )
         }
     }
 
@@ -88,11 +88,11 @@ class AiSessionServiceImpl(
         if (!("user" == role || "assistant" == role) || content.isBlank()) {
             throw ClientException("消息内容不正确")
         }
-        val message = AiMessageDO.builder()
-            .sessionId(sessionId)
-            .role(role)
-            .content(content)
-            .build()
+        val message = AiMessageDO(
+            sessionId = sessionId,
+            role = role,
+            content = content,
+        )
         if (aiMessageMapper.insert(message) < 1) {
             throw ClientException("保存消息失败")
         }

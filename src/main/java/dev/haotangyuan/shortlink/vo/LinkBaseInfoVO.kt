@@ -42,26 +42,4 @@ open class LinkBaseInfoVO(
 
     override fun toString(): String =
         "LinkBaseInfoVO(describe=$describe, originUrl=$originUrl, fullShortUrl=$fullShortUrl)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkBaseInfoVOBuilder = LinkBaseInfoVOBuilder()
-    }
-
-    open class LinkBaseInfoVOBuilder internal constructor() {
-        private var describe: String? = null
-        private var originUrl: String? = null
-        private var fullShortUrl: String? = null
-
-        open fun describe(describe: String?): LinkBaseInfoVOBuilder = apply { this.describe = describe }
-
-        open fun originUrl(originUrl: String?): LinkBaseInfoVOBuilder = apply { this.originUrl = originUrl }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkBaseInfoVOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun build(): LinkBaseInfoVO = LinkBaseInfoVO(describe, originUrl, fullShortUrl)
-
-        override fun toString(): String =
-            "LinkBaseInfoVO.LinkBaseInfoVOBuilder(describe=$describe, originUrl=$originUrl, fullShortUrl=$fullShortUrl)"
-    }
 }
