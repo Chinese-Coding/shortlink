@@ -1,623 +1,636 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.lang.UUID;
-import cn.hutool.core.text.StrBuilder;
-import cn.hutool.core.util.ArrayUtil;
-import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier;
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.common.convention.exception.ServiceException;
-import dev.haotangyuan.shortlink.common.enums.ValidDateTypeEnum;
-import dev.haotangyuan.shortlink.dao.entity.LinkDO;
-import dev.haotangyuan.shortlink.dao.entity.LinkGotoDO;
-import dev.haotangyuan.shortlink.dao.mapper.LinkAccessStatsMapper;
-import dev.haotangyuan.shortlink.dao.mapper.LinkGotoMapper;
-import dev.haotangyuan.shortlink.dao.mapper.LinkMapper;
-import dev.haotangyuan.shortlink.dto.biz.LinkStatsRecordDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkBatchCreateReqDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkCreateReqDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkPageReqDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkUpdateReqDTO;
-import dev.haotangyuan.shortlink.vo.*;
-import dev.haotangyuan.shortlink.mq.consumer.LinkStatsSaver;
-import dev.haotangyuan.shortlink.mq.producer.LinkStatsSaveProducer;
-import dev.haotangyuan.shortlink.service.LinkService;
-import dev.haotangyuan.shortlink.toolkit.LinkUtil;
-import dev.haotangyuan.shortlink.toolkit.ShortCodeUtil;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
-import java.io.IOException;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import com.github.benmanes.caffeine.cache.Cache;
-import org.jspecify.annotations.NonNull;
-import org.redisson.api.RBloomFilter;
-import org.redisson.api.RLock;
-import org.redisson.api.RReadWriteLock;
-import org.redisson.api.RedissonClient;
-
-import java.util.concurrent.locks.ReentrantLock;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.types.Expiration;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-
-import static dev.haotangyuan.shortlink.common.constant.LinkConstant.VISITOR_COOKIE_MAX_AGE_SECONDS;
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.*;
-import static dev.haotangyuan.shortlink.common.constant.UserConstant.PUBLIC_GID;
-import static dev.haotangyuan.shortlink.common.constant.UserConstant.PUBLIC_USERNAME;
+import cn.hutool.core.bean.BeanUtil
+import cn.hutool.core.collection.CollUtil
+import cn.hutool.core.lang.UUID
+import cn.hutool.core.text.StrBuilder
+import cn.hutool.core.util.StrUtil
+import com.alibaba.fastjson2.JSON
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper
+import com.baomidou.mybatisplus.core.metadata.IPage
+import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
+import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import com.github.benmanes.caffeine.cache.Cache
+import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
+import dev.haotangyuan.shortlink.common.constant.LinkConstant.Companion.VISITOR_COOKIE_MAX_AGE_SECONDS
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_IS_NULL_SHORT_LINK_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_GID_UPDATE_KEY
+import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.PUBLIC_GID
+import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.PUBLIC_USERNAME
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.common.convention.exception.ServiceException
+import dev.haotangyuan.shortlink.common.enums.ValidDateTypeEnum
+import dev.haotangyuan.shortlink.dao.entity.LinkDO
+import dev.haotangyuan.shortlink.dao.entity.LinkGotoDO
+import dev.haotangyuan.shortlink.dao.mapper.LinkAccessStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkGotoMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkMapper
+import dev.haotangyuan.shortlink.dto.biz.LinkStatsRecordDTO
+import dev.haotangyuan.shortlink.dto.req.LinkBatchCreateReqDTO
+import dev.haotangyuan.shortlink.dto.req.LinkCreateReqDTO
+import dev.haotangyuan.shortlink.dto.req.LinkPageReqDTO
+import dev.haotangyuan.shortlink.dto.req.LinkUpdateReqDTO
+import dev.haotangyuan.shortlink.mq.consumer.LinkStatsSaver
+import dev.haotangyuan.shortlink.mq.producer.LinkStatsSaveProducer
+import dev.haotangyuan.shortlink.service.LinkService
+import dev.haotangyuan.shortlink.toolkit.LinkUtil
+import dev.haotangyuan.shortlink.toolkit.ShortCodeUtil
+import dev.haotangyuan.shortlink.vo.GroupLinkCountQueryVO
+import dev.haotangyuan.shortlink.vo.LinkBaseInfoVO
+import dev.haotangyuan.shortlink.vo.LinkBatchCreateVO
+import dev.haotangyuan.shortlink.vo.LinkCreateVO
+import dev.haotangyuan.shortlink.vo.LinkPageVO
+import jakarta.servlet.ServletRequest
+import jakarta.servlet.ServletResponse
+import jakarta.servlet.http.Cookie
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.redisson.api.RBloomFilter
+import org.redisson.api.RedissonClient
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.types.Expiration
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.transaction.support.TransactionTemplate
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.Collections
+import java.util.Date
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import java.util.stream.Collectors
 
 /**
  * 短链接接口实现层
  *
  * @author: haotangyuan
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
-public class LinkServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements LinkService {
-
-    private final RBloomFilter<String> shortUriCreateCachePenetrationBloomFilter;
-    private final LinkGotoMapper linkGotoMapper;
-    private final StringRedisTemplate stringRedisTemplate;
-    private final RedissonClient redissonClient;
-    private final LinkAccessStatsMapper linkAccessStatsMapper;
-    private final LinkTodayStatsQuery linkTodayStatsQuery;
-    private final GotoDomainWhiteListConfiguration gotoDomainWhiteListConfiguration;
-    private final LinkStatsSaveProducer linkStatsSaveProducer;
-    private final LinkStatsSaver linkStatsSaver;
-    private final GroupOwnershipVerifier groupOwnershipService;
-    private final LinkUtil linkUtil;
+class LinkServiceImpl(
+    private val shortUriCreateCachePenetrationBloomFilter: RBloomFilter<String>,
+    private val linkGotoMapper: LinkGotoMapper,
+    private val stringRedisTemplate: StringRedisTemplate,
+    private val redissonClient: RedissonClient,
+    private val linkAccessStatsMapper: LinkAccessStatsMapper,
+    private val linkTodayStatsQuery: LinkTodayStatsQuery,
+    private val gotoDomainWhiteListConfiguration: GotoDomainWhiteListConfiguration,
+    private val linkStatsSaveProducer: LinkStatsSaveProducer,
+    private val linkStatsSaver: LinkStatsSaver,
+    private val groupOwnershipService: GroupOwnershipVerifier,
+    private val linkUtil: LinkUtil,
     // 本地每键互斥锁缓存（避免跳转路径使用分布式锁）
-    private final Cache<String, ReentrantLock> redirectLockCache;
+    private val redirectLockCache: Cache<String, ReentrantLock>,
     // 短链接跳转目标 URL 本地缓存（减少 Redis 网络往返）
-    private final Cache<String, String> redirectCache;
-    private final TransactionTemplate transactionTemplate;
+    private val redirectCache: Cache<String, String>,
+    private val transactionTemplate: TransactionTemplate,
+) : ServiceImpl<LinkMapper, LinkDO>(), LinkService {
 
-    private static final int MAX_BATCH_CREATE_SIZE = 100;
-
-    @Value("${short-link.domain.default}")
-    private String createLinkDefaultDomain;
+    @field:Value("\${short-link.domain.default}")
+    private lateinit var createLinkDefaultDomain: String
 
     /**
      * 创建短链接，依次校验分组和请求参数、生成短码并写入详情和路由记录。
      * 两张表在同一事务内写入，事务提交后预热 Redis 跳转缓存。
      */
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public @NonNull LinkCreateVO createLink(@NonNull LinkCreateReqDTO linkCreateReqDTO) {
+    @Transactional(rollbackFor = [Exception::class])
+    override fun createLink(linkCreateReqDTO: LinkCreateReqDTO): LinkCreateVO {
         // 匿名请求在用户上下文中标记为 public，强制归入公共分组。
-        var currentUsername = UserContext.getUsername();
-        if (java.util.Objects.equals(currentUsername, PUBLIC_USERNAME)) {
-            linkCreateReqDTO.setGid(PUBLIC_GID);
+        val currentUsername = UserContext.getUsername()
+        if (currentUsername == PUBLIC_USERNAME) {
+            linkCreateReqDTO.gid = PUBLIC_GID
         } else {
             // 先从 Redis 检查分组归属，缓存未命中时查库确认分组属于当前用户且未删除。
-            groupOwnershipService.assertOwnedByCurrentUser(linkCreateReqDTO.getGid());
+            groupOwnershipService.assertOwnedByCurrentUser(linkCreateReqDTO.gid ?: throw ClientException("分组标识为空"))
         }
 
         // 校验公开 HTTP(S) 地址、URL 和描述长度，以及启用时的域名白名单。
-        verificationWhitelist(linkCreateReqDTO.getOriginUrl());
-        validateDescription(linkCreateReqDTO.getDescribe());
+        verificationWhitelist(linkCreateReqDTO.originUrl)
+        // 空地址已被上面的校验拒绝，这里仅为取得非空类型。
+        val originUrl = linkCreateReqDTO.originUrl ?: throw ClientException("跳转链接填写错误")
+        validateDescription(linkCreateReqDTO.describe)
 
         // 创建类型缺省为 0。链接统一使用自定义有效期，默认一天，最长三天。
         // 请求指定的过期时间必须晚于当前时间。
-        if (linkCreateReqDTO.getCreatedType() == null) {
-            linkCreateReqDTO.setCreatedType(0);
+        if (linkCreateReqDTO.createdType == null) {
+            linkCreateReqDTO.createdType = 0
         }
-        linkCreateReqDTO.setValidDateType(ValidDateTypeEnum.CUSTOM.getType());
-        linkCreateReqDTO.setValidDate(normalizeValidDate(linkCreateReqDTO.getValidDate()));
+        linkCreateReqDTO.validDateType = ValidDateTypeEnum.CUSTOM.type
+        linkCreateReqDTO.validDate = normalizeValidDate(linkCreateReqDTO.validDate)
 
         // 从 Redis 分配给当前实例的号段中取序号，经仿射变换和 Base62 编码得到定长短码。
-        var shortCode = ShortCodeUtil.next();
-        var fullShortUrl = StrBuilder.create(createLinkDefaultDomain)
-                .append("/")
-                .append(shortCode)
-                .toString();
+        val shortCode = ShortCodeUtil.next()
+        val fullShortUrl = StrBuilder.create(createLinkDefaultDomain)
+            .append("/")
+            .append(shortCode)
+            .toString()
         // t_link 按 gid 分片，保存跳转地址、有效期和初始统计值等详情。
-        var shortLinkDO = LinkDO.builder()
-                .domain(createLinkDefaultDomain)
-                .originUrl(linkCreateReqDTO.getOriginUrl())
-                .gid(linkCreateReqDTO.getGid())
-                .createdType(linkCreateReqDTO.getCreatedType())
-                .validDateType(linkCreateReqDTO.getValidDateType())
-                .validDate(linkCreateReqDTO.getValidDate())
-                .describe(linkCreateReqDTO.getDescribe())
-                .shortUri(shortCode)
-                .enableStatus(0)
-                .totalPv(0)
-                .totalUv(0)
-                .totalUip(0)
-                .delTime(0L)
-                .fullShortUrl(fullShortUrl)
-                .favicon(linkUtil.getFavicon(linkCreateReqDTO.getOriginUrl()))
-                .build();
+        val shortLinkDO = LinkDO.builder()
+            .domain(createLinkDefaultDomain)
+            .originUrl(linkCreateReqDTO.originUrl)
+            .gid(linkCreateReqDTO.gid)
+            .createdType(linkCreateReqDTO.createdType)
+            .validDateType(linkCreateReqDTO.validDateType)
+            .validDate(linkCreateReqDTO.validDate)
+            .describe(linkCreateReqDTO.describe)
+            .shortUri(shortCode)
+            .enableStatus(0)
+            .totalPv(0)
+            .totalUv(0)
+            .totalUip(0)
+            .delTime(0L)
+            .fullShortUrl(fullShortUrl)
+            .favicon(linkUtil.getFavicon(linkCreateReqDTO.originUrl))
+            .build()
         // t_link_goto 按完整短链分片。跳转缓存未命中时，先查出 gid，再定位详情分片。
-        var linkGotoDO = LinkGotoDO.builder()
-                .fullShortUrl(fullShortUrl)
-                .gid(linkCreateReqDTO.getGid())
-                .build();
+        val linkGotoDO = LinkGotoDO.builder()
+            .fullShortUrl(fullShortUrl)
+            .gid(linkCreateReqDTO.gid)
+            .build()
         // 任一条记录写入失败都会使创建事务回滚。
         try {
             if (baseMapper.insert(shortLinkDO) < 1 || linkGotoMapper.insert(linkGotoDO) < 1) {
-                throw new ServiceException("短链接创建失败，请稍后重试");
+                throw ServiceException("短链接创建失败，请稍后重试")
             }
-        } catch (DuplicateKeyException ex) {
+        } catch (ex: DuplicateKeyException) {
             // 唯一键冲突时补齐布隆过滤器，并结束本次创建。
             if (!shortUriCreateCachePenetrationBloomFilter.contains(fullShortUrl)) {
-                shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl);
+                shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
             }
-            throw new ServiceException(String.format("短链接：%s 生成重复", fullShortUrl));
+            throw ServiceException("短链接：%s 生成重复".format(fullShortUrl))
         }
         // 布隆过滤器用于跳转时过滤明显不存在的短链。
-        shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl);
+        shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
         // 事务提交后写入跳转映射并清理空值缓存。预热失败仅记录日志。
-        warmRedirectCacheAfterCommit(fullShortUrl, linkCreateReqDTO.getOriginUrl(), linkCreateReqDTO.getValidDate());
+        warmRedirectCacheAfterCommit(fullShortUrl, originUrl, linkCreateReqDTO.validDate)
         return LinkCreateVO.builder()
-                .fullShortUrl("http://" + shortLinkDO.getFullShortUrl())
-                .originUrl(linkCreateReqDTO.getOriginUrl())
-                .gid(linkCreateReqDTO.getGid())
-                .build();
+            .fullShortUrl("http://" + shortLinkDO.fullShortUrl)
+            .originUrl(linkCreateReqDTO.originUrl)
+            .gid(linkCreateReqDTO.gid)
+            .build()
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void updateLink(LinkUpdateReqDTO linkUpdateReqDTO) {
-        linkUpdateReqDTO.setFullShortUrl(normalizeFullShortUrl(linkUpdateReqDTO.getFullShortUrl()));
-        linkUpdateReqDTO.setValidDateType(ValidDateTypeEnum.CUSTOM.getType());
-        linkUpdateReqDTO.setValidDate(normalizeValidDate(linkUpdateReqDTO.getValidDate()));
-        validateDescription(linkUpdateReqDTO.getDescribe());
+    @Transactional(rollbackFor = [Exception::class])
+    override fun updateLink(linkUpdateReqDTO: LinkUpdateReqDTO) {
+        val fullShortUrl = normalizeFullShortUrl(linkUpdateReqDTO.fullShortUrl)
+        linkUpdateReqDTO.fullShortUrl = fullShortUrl
+        linkUpdateReqDTO.validDateType = ValidDateTypeEnum.CUSTOM.type
+        linkUpdateReqDTO.validDate = normalizeValidDate(linkUpdateReqDTO.validDate)
+        validateDescription(linkUpdateReqDTO.describe)
         // 鉴权：旧、新分组均需属于当前用户
-        groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.getOriginGid());
-        groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.getGid());
-        verificationWhitelist(linkUpdateReqDTO.getOriginUrl());
-        LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
-                .eq(LinkDO::getGid, linkUpdateReqDTO.getOriginGid())
-                .eq(LinkDO::getFullShortUrl, linkUpdateReqDTO.getFullShortUrl())
-                .eq(LinkDO::getDelFlag, 0)
-                .eq(LinkDO::getEnableStatus, 0);
-        LinkDO hasLinkDO = baseMapper.selectOne(queryWrapper);
-        if (hasLinkDO == null) {
-            throw new ClientException("短链接记录不存在");
-        }
-        if (Objects.equals(hasLinkDO.getGid(), linkUpdateReqDTO.getGid())) {
-            LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
-                    .eq(LinkDO::getFullShortUrl, linkUpdateReqDTO.getFullShortUrl())
-                    .eq(LinkDO::getGid, linkUpdateReqDTO.getGid())
-                    .eq(LinkDO::getDelFlag, 0)
-                    .eq(LinkDO::getEnableStatus, 0)
-                    .set(Objects.equals(linkUpdateReqDTO.getValidDateType(), ValidDateTypeEnum.PERMANENT.getType()), LinkDO::getValidDate, null);
-            LinkDO linkDO = LinkDO.builder()
-                    .domain(hasLinkDO.getDomain())
-                    .shortUri(hasLinkDO.getShortUri())
-                    .favicon(Objects.equals(linkUpdateReqDTO.getOriginUrl(), hasLinkDO.getOriginUrl()) ? hasLinkDO.getFavicon() : linkUtil.getFavicon(linkUpdateReqDTO.getOriginUrl()))
-                    .createdType(hasLinkDO.getCreatedType())
-                    .gid(linkUpdateReqDTO.getGid())
-                    .originUrl(linkUpdateReqDTO.getOriginUrl())
-                    .describe(linkUpdateReqDTO.getDescribe())
-                    .validDateType(linkUpdateReqDTO.getValidDateType())
-                    .validDate(linkUpdateReqDTO.getValidDate())
-                    .build();
+        groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.originGid ?: throw ClientException("分组标识为空"))
+        groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.gid ?: throw ClientException("分组标识为空"))
+        verificationWhitelist(linkUpdateReqDTO.originUrl)
+        val queryWrapper = KtQueryWrapper(LinkDO::class.java)
+            .eq(LinkDO::gid, linkUpdateReqDTO.originGid)
+            .eq(LinkDO::fullShortUrl, linkUpdateReqDTO.fullShortUrl)
+            .eq(LinkDO::delFlag, 0)
+            .eq(LinkDO::enableStatus, 0)
+        val hasLinkDO = baseMapper.selectOne(queryWrapper) ?: throw ClientException("短链接记录不存在")
+        if (hasLinkDO.gid == linkUpdateReqDTO.gid) {
+            val updateWrapper = KtUpdateWrapper(LinkDO::class.java)
+                .eq(LinkDO::fullShortUrl, linkUpdateReqDTO.fullShortUrl)
+                .eq(LinkDO::gid, linkUpdateReqDTO.gid)
+                .eq(LinkDO::delFlag, 0)
+                .eq(LinkDO::enableStatus, 0)
+                .set(linkUpdateReqDTO.validDateType == ValidDateTypeEnum.PERMANENT.type, LinkDO::validDate, null)
+            val linkDO = LinkDO.builder()
+                .domain(hasLinkDO.domain)
+                .shortUri(hasLinkDO.shortUri)
+                .favicon(
+                    if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
+                    else linkUtil.getFavicon(linkUpdateReqDTO.originUrl)
+                )
+                .createdType(hasLinkDO.createdType)
+                .gid(linkUpdateReqDTO.gid)
+                .originUrl(linkUpdateReqDTO.originUrl)
+                .describe(linkUpdateReqDTO.describe)
+                .validDateType(linkUpdateReqDTO.validDateType)
+                .validDate(linkUpdateReqDTO.validDate)
+                .build()
             if (baseMapper.update(linkDO, updateWrapper) < 1) {
-                throw new ClientException("短链接更新失败，请刷新后重试");
+                throw ClientException("短链接更新失败，请刷新后重试")
             }
         } else {
-            RReadWriteLock readWriteLock = redissonClient.getReadWriteLock(String.format(LOCK_GID_UPDATE_KEY, linkUpdateReqDTO.getFullShortUrl()));
-            RLock rLock = readWriteLock.writeLock();
-            rLock.lock();
+            val readWriteLock = redissonClient.getReadWriteLock(LOCK_GID_UPDATE_KEY.format(linkUpdateReqDTO.fullShortUrl))
+            val rLock = readWriteLock.writeLock()
+            rLock.lock()
             try {
-                LambdaUpdateWrapper<LinkDO> linkUpdateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
-                        .eq(LinkDO::getFullShortUrl, linkUpdateReqDTO.getFullShortUrl())
-                        .eq(LinkDO::getGid, hasLinkDO.getGid())
-                        .eq(LinkDO::getDelFlag, 0)
-                        .eq(LinkDO::getDelTime, 0L)
-                        .eq(LinkDO::getEnableStatus, 0);
-                LinkDO delLinkDO = LinkDO.builder()
-                        .delTime(System.currentTimeMillis())
-                        .build();
-                delLinkDO.setDelFlag(1);
+                val linkUpdateWrapper = KtUpdateWrapper(LinkDO::class.java)
+                    .eq(LinkDO::fullShortUrl, linkUpdateReqDTO.fullShortUrl)
+                    .eq(LinkDO::gid, hasLinkDO.gid)
+                    .eq(LinkDO::delFlag, 0)
+                    .eq(LinkDO::delTime, 0L)
+                    .eq(LinkDO::enableStatus, 0)
+                val delLinkDO = LinkDO.builder()
+                    .delTime(System.currentTimeMillis())
+                    .build()
+                delLinkDO.delFlag = 1
                 if (baseMapper.update(delLinkDO, linkUpdateWrapper) < 1) {
-                    throw new ClientException("短链接更新失败，请刷新后重试");
+                    throw ClientException("短链接更新失败，请刷新后重试")
                 }
-                LinkDO linkDO = LinkDO.builder()
-                        .domain(hasLinkDO.getDomain())
-                        .originUrl(linkUpdateReqDTO.getOriginUrl())
-                        .gid(linkUpdateReqDTO.getGid())
-                        .createdType(hasLinkDO.getCreatedType())
-                        .validDateType(linkUpdateReqDTO.getValidDateType())
-                        .validDate(linkUpdateReqDTO.getValidDate())
-                        .describe(linkUpdateReqDTO.getDescribe())
-                        .shortUri(hasLinkDO.getShortUri())
-                        .enableStatus(hasLinkDO.getEnableStatus())
-                        .totalPv(hasLinkDO.getTotalPv())
-                        .totalUv(hasLinkDO.getTotalUv())
-                        .totalUip(hasLinkDO.getTotalUip())
-                        .fullShortUrl(hasLinkDO.getFullShortUrl())
-                        .favicon(Objects.equals(linkUpdateReqDTO.getOriginUrl(), hasLinkDO.getOriginUrl()) ? hasLinkDO.getFavicon() : linkUtil.getFavicon(linkUpdateReqDTO.getOriginUrl()))
-                        .delTime(0L)
-                        .build();
+                val linkDO = LinkDO.builder()
+                    .domain(hasLinkDO.domain)
+                    .originUrl(linkUpdateReqDTO.originUrl)
+                    .gid(linkUpdateReqDTO.gid)
+                    .createdType(hasLinkDO.createdType)
+                    .validDateType(linkUpdateReqDTO.validDateType)
+                    .validDate(linkUpdateReqDTO.validDate)
+                    .describe(linkUpdateReqDTO.describe)
+                    .shortUri(hasLinkDO.shortUri)
+                    .enableStatus(hasLinkDO.enableStatus)
+                    .totalPv(hasLinkDO.totalPv)
+                    .totalUv(hasLinkDO.totalUv)
+                    .totalUip(hasLinkDO.totalUip)
+                    .fullShortUrl(hasLinkDO.fullShortUrl)
+                    .favicon(
+                        if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
+                        else linkUtil.getFavicon(linkUpdateReqDTO.originUrl)
+                    )
+                    .delTime(0L)
+                    .build()
                 if (baseMapper.insert(linkDO) < 1) {
-                    throw new ClientException("短链接更新失败，请稍后重试");
+                    throw ClientException("短链接更新失败，请稍后重试")
                 }
-                UpdateWrapper<LinkGotoDO> linkGotoUpdateWrapper = Wrappers.update();
+                val linkGotoUpdateWrapper = UpdateWrapper<LinkGotoDO>()
                 linkGotoUpdateWrapper
-                        .eq("full_short_url", linkUpdateReqDTO.getFullShortUrl())
-                        .eq("gid", hasLinkDO.getGid())
-                        .set("gid", linkUpdateReqDTO.getGid());
+                    .eq("full_short_url", linkUpdateReqDTO.fullShortUrl)
+                    .eq("gid", hasLinkDO.gid)
+                    .set("gid", linkUpdateReqDTO.gid)
                 if (linkGotoMapper.update(null, linkGotoUpdateWrapper) < 1) {
-                    throw new ClientException("短链接路由记录不存在");
+                    throw ClientException("短链接路由记录不存在")
                 }
 
                 // 失效 gid 缓存
-                linkStatsSaver.invalidateGidCache(linkUpdateReqDTO.getFullShortUrl());
+                linkStatsSaver.invalidateGidCache(fullShortUrl)
             } finally {
-                rLock.unlock();
+                rLock.unlock()
             }
         }
-        if (!Objects.equals(hasLinkDO.getValidDateType(), linkUpdateReqDTO.getValidDateType())
-                || !Objects.equals(hasLinkDO.getValidDate(), linkUpdateReqDTO.getValidDate())
-                || !Objects.equals(hasLinkDO.getOriginUrl(), linkUpdateReqDTO.getOriginUrl())) {
+        if (hasLinkDO.validDateType != linkUpdateReqDTO.validDateType ||
+            hasLinkDO.validDate != linkUpdateReqDTO.validDate ||
+            hasLinkDO.originUrl != linkUpdateReqDTO.originUrl
+        ) {
             // 删除 Redis 缓存
-            stringRedisTemplate.delete(String.format(GOTO_SHORT_LINK_KEY, linkUpdateReqDTO.getFullShortUrl()));
+            stringRedisTemplate.delete(GOTO_SHORT_LINK_KEY.format(linkUpdateReqDTO.fullShortUrl))
             // 删除本地 Caffeine 缓存
-            redirectCache.invalidate(linkUpdateReqDTO.getFullShortUrl());
-            Date currentDate = new Date();
-            if (hasLinkDO.getValidDate() != null && hasLinkDO.getValidDate().before(currentDate)) {
-                if (Objects.equals(linkUpdateReqDTO.getValidDateType(), ValidDateTypeEnum.PERMANENT.getType())
-                        || (linkUpdateReqDTO.getValidDate() != null && linkUpdateReqDTO.getValidDate().after(currentDate))) {
-                    stringRedisTemplate.delete(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, linkUpdateReqDTO.getFullShortUrl()));
+            redirectCache.invalidate(fullShortUrl)
+            val currentDate = Date()
+            val oldValidDate = hasLinkDO.validDate
+            if (oldValidDate != null && oldValidDate.before(currentDate)) {
+                val newValidDate = linkUpdateReqDTO.validDate
+                if (linkUpdateReqDTO.validDateType == ValidDateTypeEnum.PERMANENT.type ||
+                    (newValidDate != null && newValidDate.after(currentDate))
+                ) {
+                    stringRedisTemplate.delete(GOTO_IS_NULL_SHORT_LINK_KEY.format(linkUpdateReqDTO.fullShortUrl))
                 }
             }
         }
     }
 
-    @Override
-    public IPage<LinkPageVO> pageLink(LinkPageReqDTO linkPageReqDTO) {
+    override fun pageLink(linkPageReqDTO: LinkPageReqDTO): IPage<LinkPageVO> {
         // 鉴权：校验分组归属
-        groupOwnershipService.assertOwnedByCurrentUser(linkPageReqDTO.getGid());
-        Page<LinkDO> page = new Page<>(linkPageReqDTO.getCurrent(), linkPageReqDTO.getSize());
-        IPage<LinkDO> resultPage = baseMapper.pageLink(page, linkPageReqDTO);
+        groupOwnershipService.assertOwnedByCurrentUser(linkPageReqDTO.gid ?: throw ClientException("分组标识为空"))
+        val page = Page<LinkDO>(linkPageReqDTO.current, linkPageReqDTO.size)
+        val resultPage = baseMapper.pageLink(page, linkPageReqDTO)
 
-        List<String> fullShortUrls = resultPage.getRecords().stream()
-                .map(LinkDO::getFullShortUrl)
-                .toList();
-        Map<String, LinkTodayStatsQuery.TodayStats> todayStatsMap = linkTodayStatsQuery.findByShortUrls(fullShortUrls);
+        val fullShortUrls = resultPage.records.mapNotNull { it.fullShortUrl }
+        val todayStatsMap = linkTodayStatsQuery.findByShortUrls(fullShortUrls)
 
-        return resultPage.convert(each -> {
-            LinkPageVO bean = BeanUtil.toBean(each, LinkPageVO.class);
-            bean.setDomain("http://" + bean.getDomain());
+        return resultPage.convert { each ->
+            val bean = BeanUtil.toBean(each, LinkPageVO::class.java)
+            bean.domain = "http://" + bean.domain
 
-            LinkTodayStatsQuery.TodayStats todayStats = todayStatsMap.get(each.getFullShortUrl());
+            val todayStats = todayStatsMap[each.fullShortUrl]
             if (todayStats != null) {
-                bean.setTodayPv(todayStats.pv());
-                bean.setTodayUv(todayStats.uv());
-                bean.setTodayUip(todayStats.uip());
+                bean.todayPv = todayStats.pv
+                bean.todayUv = todayStats.uv
+                bean.todayUip = todayStats.uip
             } else {
-                bean.setTodayPv(0);
-                bean.setTodayUv(0);
-                bean.setTodayUip(0);
+                bean.todayPv = 0
+                bean.todayUv = 0
+                bean.todayUip = 0
             }
 
-            return bean;
-        });
-    }
-
-    @Override
-    public @NonNull List<GroupLinkCountQueryVO> listGroupLinkCount(@NonNull List<String> gidList) {
-        // 鉴权：校验分组列表归属
-        groupOwnershipService.assertAllOwnedByCurrentUser(gidList);
-        if (CollUtil.isEmpty(gidList)) {
-            return Collections.emptyList();
+            bean
         }
-        List<GroupLinkCountQueryVO> groupStats = baseMapper.listGroupLinkCount(gidList);
-        ZoneId shanghaiZone = ZoneId.of("Asia/Shanghai");
-        Date today = Date.from(LocalDate.now(shanghaiZone).atStartOfDay(shanghaiZone).toInstant());
-        Map<String, Long> todayPvByGroup = linkAccessStatsMapper.listTodayPvByGroups(gidList, today).stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        GroupLinkCountQueryVO::getGid,
-                        each -> Optional.ofNullable(each.getTodayPv()).orElse(0L)
-                ));
-        groupStats.forEach(each -> each.setTodayPv(todayPvByGroup.getOrDefault(each.getGid(), 0L)));
-        return groupStats;
     }
 
-    @Override
-    public void restoreUrl(String shortUri, ServletRequest request, ServletResponse response) throws IOException {
+    override fun listGroupLinkCount(gidList: List<String>): List<GroupLinkCountQueryVO> {
+        // 鉴权：校验分组列表归属
+        groupOwnershipService.assertAllOwnedByCurrentUser(gidList)
+        if (CollUtil.isEmpty(gidList)) {
+            return Collections.emptyList()
+        }
+        val groupStats = baseMapper.listGroupLinkCount(gidList)
+        val shanghaiZone = ZoneId.of("Asia/Shanghai")
+        val today = Date.from(LocalDate.now(shanghaiZone).atStartOfDay(shanghaiZone).toInstant())
+        val todayPvByGroup = linkAccessStatsMapper.listTodayPvByGroups(gidList, today).stream()
+            .collect(
+                Collectors.toMap<GroupLinkCountQueryVO, String?, Long>(
+                    { it.gid },
+                    { it.todayPv ?: 0L },
+                ),
+            )
+        groupStats.forEach { each -> each.todayPv = todayPvByGroup.getOrDefault(each.gid, 0L) }
+        return groupStats
+    }
+
+    @Throws(IOException::class)
+    override fun restoreUrl(shortUri: String, request: ServletRequest, response: ServletResponse) {
         // 拼接出完整的短链接
-        var serverName = request.getServerName();
-        var serverPort = Optional.of(request.getServerPort())
-                .filter(each -> !Objects.equals(each, 80))
-                .map(String::valueOf)
-                .map(each -> ":" + each)
-                .orElse("");
-        var fullShortUrl = StrBuilder.create(serverName)
-                .append(serverPort)
-                .append("/")
-                .append(shortUri)
-                .toString();
+        val serverName = request.serverName
+        val port = request.serverPort
+        val serverPort = if (port != 80) ":$port" else ""
+        val fullShortUrl = StrBuilder.create(serverName)
+            .append(serverPort)
+            .append("/")
+            .append(shortUri)
+            .toString()
 
         // 1. 优先查询本地 Caffeine 缓存
-        var originalLink = redirectCache.getIfPresent(fullShortUrl);
-        if (StrUtil.isNotBlank(originalLink)) {
-            doRedirect(originalLink, fullShortUrl, request, response);
-            return;
+        var originalLink: String? = redirectCache.getIfPresent(fullShortUrl)
+        if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
+            doRedirect(originalLink, fullShortUrl, request, response)
+            return
         }
         // 2. 查询 Redis 缓存
-        originalLink = stringRedisTemplate.opsForValue().get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
-        if (StrUtil.isNotBlank(originalLink)) {
-            redirectCache.put(fullShortUrl, originalLink);
-            doRedirect(originalLink, fullShortUrl, request, response);
-            return;
+        originalLink = stringRedisTemplate.opsForValue().get(GOTO_SHORT_LINK_KEY.format(fullShortUrl))
+        if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
+            redirectCache.put(fullShortUrl, originalLink)
+            doRedirect(originalLink, fullShortUrl, request, response)
+            return
         }
-        boolean contains = shortUriCreateCachePenetrationBloomFilter.contains(fullShortUrl);
+        val contains = shortUriCreateCachePenetrationBloomFilter.contains(fullShortUrl)
         if (!contains) {
-            doNotFound(response);
-            return;
+            doNotFound(response)
+            return
         }
-        String gotoIsNullShortLink = stringRedisTemplate.opsForValue().get(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl));
+        var gotoIsNullShortLink: String? =
+            stringRedisTemplate.opsForValue().get(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl))
         if (StrUtil.isNotBlank(gotoIsNullShortLink)) {
-            doNotFound(response);
-            return;
+            doNotFound(response)
+            return
         }
         // 本地每键互斥：使用 Caffeine 管理 ReentrantLock，避免跳转路径使用分布式锁导致尾延迟放大
-        ReentrantLock lock = redirectLockCache.get(fullShortUrl, k -> new ReentrantLock());
-        lock.lock();
+        val lock = requireNotNull(redirectLockCache.get(fullShortUrl) { ReentrantLock() }) { "本地锁创建失败" }
+        lock.lock()
         try {
             // 双重检查：先查本地缓存
-            originalLink = redirectCache.getIfPresent(fullShortUrl);
-            if (StrUtil.isNotBlank(originalLink)) {
-                doRedirect(originalLink, fullShortUrl, request, response);
-                return;
+            originalLink = redirectCache.getIfPresent(fullShortUrl)
+            if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
+                doRedirect(originalLink, fullShortUrl, request, response)
+                return
             }
             // 双重检查：再查 Redis
-            originalLink = stringRedisTemplate.opsForValue().get(String.format(GOTO_SHORT_LINK_KEY, fullShortUrl));
-            if (StrUtil.isNotBlank(originalLink)) {
-                redirectCache.put(fullShortUrl, originalLink);
-                doRedirect(originalLink, fullShortUrl, request, response);
-                return;
+            originalLink = stringRedisTemplate.opsForValue().get(GOTO_SHORT_LINK_KEY.format(fullShortUrl))
+            if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
+                redirectCache.put(fullShortUrl, originalLink)
+                doRedirect(originalLink, fullShortUrl, request, response)
+                return
             }
-            gotoIsNullShortLink = stringRedisTemplate.opsForValue().get(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl));
+            gotoIsNullShortLink =
+                stringRedisTemplate.opsForValue().get(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl))
             if (StrUtil.isNotBlank(gotoIsNullShortLink)) {
-                doNotFound(response);
-                return;
+                doNotFound(response)
+                return
             }
-            LambdaQueryWrapper<LinkGotoDO> linkGotoQueryWrapper = Wrappers.lambdaQuery(LinkGotoDO.class)
-                    .eq(LinkGotoDO::getFullShortUrl, fullShortUrl);
-            LinkGotoDO linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper);
+            val linkGotoQueryWrapper = KtQueryWrapper(LinkGotoDO::class.java)
+                .eq(LinkGotoDO::fullShortUrl, fullShortUrl)
+            val linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper)
             if (linkGotoDO == null) {
-                stringRedisTemplate.opsForValue().set(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl), "-", 30, TimeUnit.MINUTES);
-                doNotFound(response);
-                return;
+                stringRedisTemplate.opsForValue()
+                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", 30, TimeUnit.MINUTES)
+                doNotFound(response)
+                return
             }
-            LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
-                    .eq(LinkDO::getGid, linkGotoDO.getGid())
-                    .eq(LinkDO::getFullShortUrl, fullShortUrl)
-                    .eq(LinkDO::getDelFlag, 0)
-                    .eq(LinkDO::getEnableStatus, 0);
-            LinkDO linkDO = baseMapper.selectOne(queryWrapper);
-            if (linkDO == null || (linkDO.getValidDate() != null && linkDO.getValidDate().before(new Date()))) {
-                stringRedisTemplate.opsForValue().set(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl), "-", 30, TimeUnit.MINUTES);
-                doNotFound(response);
-                return;
+            val queryWrapper = KtQueryWrapper(LinkDO::class.java)
+                .eq(LinkDO::gid, linkGotoDO.gid)
+                .eq(LinkDO::fullShortUrl, fullShortUrl)
+                .eq(LinkDO::delFlag, 0)
+                .eq(LinkDO::enableStatus, 0)
+            val linkDO = baseMapper.selectOne(queryWrapper)
+            val linkValidDate = linkDO?.validDate
+            val targetUrl = linkDO?.originUrl
+            // 记录不存在、已过期或缺少跳转地址时，一律按空值缓存处理。
+            if (linkDO == null || targetUrl == null || (linkValidDate != null && linkValidDate.before(Date()))) {
+                stringRedisTemplate.opsForValue()
+                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", 30, TimeUnit.MINUTES)
+                doNotFound(response)
+                return
             }
             stringRedisTemplate.opsForValue().set(
-                    String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
-                    linkDO.getOriginUrl(),
-                    LinkUtil.getLinkCacheValidTime(linkDO.getValidDate()), TimeUnit.MILLISECONDS
-            );
-            redirectCache.put(fullShortUrl, linkDO.getOriginUrl());
-            doRedirect(linkDO.getOriginUrl(), fullShortUrl, request, response);
+                GOTO_SHORT_LINK_KEY.format(fullShortUrl),
+                targetUrl,
+                LinkUtil.getLinkCacheValidTime(linkValidDate), TimeUnit.MILLISECONDS
+            )
+            redirectCache.put(fullShortUrl, targetUrl)
+            doRedirect(targetUrl, fullShortUrl, request, response)
         } finally {
-            lock.unlock();
+            lock.unlock()
         }
     }
 
-    @Override
-    public @NonNull LinkBatchCreateVO batchCreateLink(LinkBatchCreateReqDTO linkBatchCreateReqDTO) {
-        List<String> originUrls = linkBatchCreateReqDTO.getOriginUrls();
-        if (CollUtil.isEmpty(originUrls)) {
-            throw new ClientException("批量创建链接不能为空");
+    override fun batchCreateLink(linkBatchCreateReqDTO: LinkBatchCreateReqDTO): LinkBatchCreateVO {
+        val originUrls = linkBatchCreateReqDTO.originUrls
+        if (originUrls.isNullOrEmpty()) {
+            throw ClientException("批量创建链接不能为空")
         }
-        if (originUrls.size() > MAX_BATCH_CREATE_SIZE) {
-            throw new ClientException(String.format("单次最多创建 %d 条短链接", MAX_BATCH_CREATE_SIZE));
+        if (originUrls.size > MAX_BATCH_CREATE_SIZE) {
+            throw ClientException("单次最多创建 %d 条短链接".format(MAX_BATCH_CREATE_SIZE))
         }
-        if (originUrls.stream().anyMatch(StrUtil::isBlank)) {
-            throw new ClientException("原始链接不能为空");
+        if (originUrls.any { StrUtil.isBlank(it) }) {
+            throw ClientException("原始链接不能为空")
         }
-        List<String> describes = linkBatchCreateReqDTO.getDescribes();
-        List<LinkBaseInfoVO> result = new ArrayList<>();
-        for (int i = 0; i < originUrls.size(); i++) {
-            LinkCreateReqDTO shortLinkCreateReqDTO = BeanUtil.toBean(linkBatchCreateReqDTO, LinkCreateReqDTO.class);
-            shortLinkCreateReqDTO.setOriginUrl(originUrls.get(i));
-            String desc = (describes != null && i < describes.size()) ? describes.get(i) : null;
-            shortLinkCreateReqDTO.setDescribe(desc);
+        val describes = linkBatchCreateReqDTO.describes
+        val result = ArrayList<LinkBaseInfoVO>()
+        for (i in originUrls.indices) {
+            val shortLinkCreateReqDTO = BeanUtil.toBean(linkBatchCreateReqDTO, LinkCreateReqDTO::class.java)
+            shortLinkCreateReqDTO.originUrl = originUrls[i]
+            val desc = if (describes != null && i < describes.size) describes[i] else null
+            shortLinkCreateReqDTO.describe = desc
             try {
-                LinkCreateVO shortLink = transactionTemplate.execute(status -> createLink(shortLinkCreateReqDTO));
-                if (shortLink == null) {
-                    throw new ServiceException("短链接创建失败，请稍后重试");
-                }
-                LinkBaseInfoVO linkBaseInfoRespDTO = LinkBaseInfoVO.builder()
-                        .fullShortUrl(shortLink.getFullShortUrl())
-                        .originUrl(shortLink.getOriginUrl())
-                        .describe(desc)
-                        .build();
-                result.add(linkBaseInfoRespDTO);
-            } catch (Exception ex) {
-                log.warn("批量创建第 {} 项失败，异常类型={}", i + 1, ex.getClass().getSimpleName());
+                val shortLink = transactionTemplate.execute { createLink(shortLinkCreateReqDTO) }
+                    ?: throw ServiceException("短链接创建失败，请稍后重试")
+                val linkBaseInfoRespDTO = LinkBaseInfoVO.builder()
+                    .fullShortUrl(shortLink.fullShortUrl)
+                    .originUrl(shortLink.originUrl)
+                    .describe(desc)
+                    .build()
+                result.add(linkBaseInfoRespDTO)
+            } catch (ex: Exception) {
+                logger.warn("批量创建第 {} 项失败，异常类型={}", i + 1, ex.javaClass.simpleName)
             }
         }
         return LinkBatchCreateVO.builder()
-                .total(result.size())
-                .baseLinkInfos(result)
-                .build();
+            .total(result.size)
+            .baseLinkInfos(result)
+            .build()
     }
 
-    private Date normalizeValidDate(Date validDate) {
-        var now = ZonedDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+    private fun normalizeValidDate(validDate: Date?): Date {
+        val now = ZonedDateTime.now().truncatedTo(ChronoUnit.MILLIS)
         if (validDate == null) {
-            return Date.from(now.plusDays(1).toInstant());
+            return Date.from(now.plusDays(1).toInstant())
         }
-        if (validDate.getTime() <= now.toInstant().toEpochMilli()) {
-            throw new ClientException("有效期必须晚于当前时间");
+        if (validDate.time <= now.toInstant().toEpochMilli()) {
+            throw ClientException("有效期必须晚于当前时间")
         }
-        var maxValidDate = Date.from(now.plusDays(3).toInstant());
-        return validDate.after(maxValidDate) ? maxValidDate : validDate;
+        val maxValidDate = Date.from(now.plusDays(3).toInstant())
+        return if (validDate.after(maxValidDate)) maxValidDate else validDate
     }
 
-    private void validateDescription(String description) {
-        if (description != null && description.length() > 1024) {
-            throw new ClientException("短链接描述不能超过 1024 个字符");
+    private fun validateDescription(description: String?) {
+        if (description != null && description.length > 1024) {
+            throw ClientException("短链接描述不能超过 1024 个字符")
         }
     }
 
-    private void warmRedirectCacheAfterCommit(String fullShortUrl, String originUrl, Date validDate) {
-        Runnable warmCache = () -> {
+    private fun warmRedirectCacheAfterCommit(fullShortUrl: String, originUrl: String, validDate: Date?) {
+        val warmCache = Runnable {
             try {
                 stringRedisTemplate.opsForValue().set(
-                        String.format(GOTO_SHORT_LINK_KEY, fullShortUrl),
-                        originUrl,
-                        Expiration.milliseconds(LinkUtil.getLinkCacheValidTime(validDate))
-                );
-                stringRedisTemplate.delete(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, fullShortUrl));
-            } catch (Exception ex) {
-                log.warn("Warm redirect cache after create failed, fullShortUrl={}", fullShortUrl, ex);
+                    GOTO_SHORT_LINK_KEY.format(fullShortUrl),
+                    originUrl,
+                    Expiration.milliseconds(LinkUtil.getLinkCacheValidTime(validDate))
+                )
+                stringRedisTemplate.delete(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl))
+            } catch (ex: Exception) {
+                logger.warn("Warm redirect cache after create failed, fullShortUrl={}", fullShortUrl, ex)
             }
-        };
+        }
         // 如果同步事务已经启动, 就等事务成功后再调用
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    warmCache.run();
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCommit() {
+                    warmCache.run()
                 }
-            });
+            })
         } else {
-            warmCache.run();
+            warmCache.run()
         }
     }
 
     /**
      * 确定本次访问的浏览器访客 ID，并组装供 doRedirect 入队的统计记录。
      */
-    private LinkStatsRecordDTO buildLinkStatsRecordAndSetUser(String fullShortUrl, ServletRequest request, ServletResponse response) {
-        var cookies = ((HttpServletRequest) request).getCookies();
+    private fun buildLinkStatsRecordAndSetUser(
+        fullShortUrl: String,
+        request: ServletRequest,
+        response: ServletResponse,
+    ): LinkStatsRecordDTO {
+        val httpRequest = request as HttpServletRequest
+        val cookies = httpRequest.cookies
         // Cookie 查找和生成都在当前请求线程执行，使用可变容器让 Lambda 保存访客 ID。
-        var visitorId = new AtomicReference<String>();
+        val visitorId = AtomicReference<String>()
         // 缺少 visitorId Cookie 时生成 UUID，通过响应发给浏览器，最长保留 3 个月。
-        Runnable addResponseCookieTask = () -> {
-            visitorId.set(UUID.fastUUID().toString());
-            var visitorCookie = new Cookie("visitorId", visitorId.get());
-            visitorCookie.setMaxAge(VISITOR_COOKIE_MAX_AGE_SECONDS);
+        val addResponseCookieTask = Runnable {
+            visitorId.set(UUID.fastUUID().toString())
+            val visitorCookie = Cookie("visitorId", visitorId.get())
+            visitorCookie.maxAge = VISITOR_COOKIE_MAX_AGE_SECONDS
             // 路径使用当前短链的路径，例如 /Ab123x，实现按短链识别访客。
-            visitorCookie.setPath(StrUtil.sub(fullShortUrl, fullShortUrl.indexOf("/"), fullShortUrl.length()));
-            ((HttpServletResponse) response).addCookie(visitorCookie);
-        };
+            visitorCookie.path = StrUtil.sub(fullShortUrl, fullShortUrl.indexOf("/"), fullShortUrl.length)
+            (response as HttpServletResponse).addCookie(visitorCookie)
+        }
         // 复用请求中的第一个 visitorId Cookie，保留原有有效期。
-        if (ArrayUtil.isNotEmpty(cookies)) {
-            Arrays.stream(cookies)
-                    .filter(each -> Objects.equals(each.getName(), "visitorId"))
-                    .findFirst()
-                    .map(Cookie::getValue)
-                    .ifPresentOrElse(visitorId::set, addResponseCookieTask);
+        if (!cookies.isNullOrEmpty()) {
+            val existingVisitorId = cookies.firstOrNull { each -> each.name == "visitorId" }?.value
+            if (existingVisitorId != null) {
+                visitorId.set(existingVisitorId)
+            } else {
+                addResponseCookieTask.run()
+            }
         } else {
-            addResponseCookieTask.run();
+            addResponseCookieTask.run()
         }
         // 访客 ID 用于 UV 去重，uip 保存本次请求 IP，同时采集访问环境和时间。
-        var uip = LinkUtil.getActualIp(((HttpServletRequest) request));
-        var os = LinkUtil.getOs(((HttpServletRequest) request));
-        var browser = LinkUtil.getBrowser(((HttpServletRequest) request));
-        var device = LinkUtil.getDevice(((HttpServletRequest) request));
+        val uip = LinkUtil.getActualIp(httpRequest)
+        val os = LinkUtil.getOs(httpRequest)
+        val browser = LinkUtil.getBrowser(httpRequest)
+        val device = LinkUtil.getDevice(httpRequest)
         return LinkStatsRecordDTO.builder()
-                .fullShortUrl(fullShortUrl)
-                .visitorId(visitorId.get())
-                .uip(uip)
-                .os(os)
-                .browser(browser)
-                .device(device)
-                .accessTime(new Date())
-                .build();
+            .fullShortUrl(fullShortUrl)
+            .visitorId(visitorId.get())
+            .uip(uip)
+            .os(os)
+            .browser(browser)
+            .device(device)
+            .accessTime(Date())
+            .build()
     }
 
-    @Override
-    public void linkStats(@NonNull LinkStatsRecordDTO linkStatsRecordDTO) {
-        var producerMap = new HashMap<String, String>();
+    override fun linkStats(linkStatsRecordDTO: LinkStatsRecordDTO) {
+        val producerMap = HashMap<String, String>()
         // todo: 直接这么写, 而不商定一个变量去存储, 这样好吗?
-        producerMap.put("statsRecord", JSON.toJSONString(linkStatsRecordDTO));
-        linkStatsSaveProducer.send(producerMap);
+        producerMap["statsRecord"] = JSON.toJSONString(linkStatsRecordDTO)
+        linkStatsSaveProducer.send(producerMap)
     }
 
-    private void verificationWhitelist(String originUrl) {
-        if (!LinkUtil.isPublicHttpUrl(originUrl) || originUrl.length() > 1024) {
-            throw new ClientException("跳转链接填写错误");
+    private fun verificationWhitelist(originUrl: String?) {
+        if (originUrl == null || !LinkUtil.isPublicHttpUrl(originUrl) || originUrl.length > 1024) {
+            throw ClientException("跳转链接填写错误")
         }
 
-        var enable = gotoDomainWhiteListConfiguration.getEnable();
+        val enable = gotoDomainWhiteListConfiguration.enable
         if (enable == null || !enable) {
-            return;
+            return
         }
 
-        var domain = LinkUtil.extractDomain(originUrl);
-        if (StrUtil.isBlank(domain)) {
-            throw new ClientException("跳转链接填写错误");
+        val domain = LinkUtil.extractDomain(originUrl)
+        if (domain == null || StrUtil.isBlank(domain)) {
+            throw ClientException("跳转链接填写错误")
         }
 
-        var details = gotoDomainWhiteListConfiguration.getDetails();
-        if (!details.contains(domain)) {
-            throw new ClientException("演示环境为避免恶意攻击，请生成以下网站跳转链接：" + gotoDomainWhiteListConfiguration.getNames());
+        val details = gotoDomainWhiteListConfiguration.details
+        if (details == null || !details.contains(domain)) {
+            throw ClientException("演示环境为避免恶意攻击，请生成以下网站跳转链接：" + gotoDomainWhiteListConfiguration.names)
         }
     }
 
-    private String normalizeFullShortUrl(String fullShortUrl) {
-        if (StrUtil.isBlank(fullShortUrl)) {
-            throw new ClientException("短链接不能为空");
+    private fun normalizeFullShortUrl(fullShortUrl: String?): String {
+        if (fullShortUrl == null || StrUtil.isBlank(fullShortUrl)) {
+            throw ClientException("短链接不能为空")
         }
         if (StrUtil.startWithIgnoreCase(fullShortUrl, "http://")) {
-            return fullShortUrl.substring(7);
+            return fullShortUrl.substring(7)
         }
         if (StrUtil.startWithIgnoreCase(fullShortUrl, "https://")) {
-            return fullShortUrl.substring(8);
+            return fullShortUrl.substring(8)
         }
-        return fullShortUrl;
+        return fullShortUrl
     }
 
-    private void doRedirect(String targetUrl, String fullShortUrl, ServletRequest request, ServletResponse response) throws IOException {
+    @Throws(IOException::class)
+    private fun doRedirect(targetUrl: String, fullShortUrl: String, request: ServletRequest, response: ServletResponse) {
         try {
-            linkStats(buildLinkStatsRecordAndSetUser(fullShortUrl, request, response));
-        } catch (Exception ex) {
-            log.warn("Enqueue redirect statistics failed, fullShortUrl={}, reason={}", fullShortUrl, ex.getMessage());
+            linkStats(buildLinkStatsRecordAndSetUser(fullShortUrl, request, response))
+        } catch (ex: Exception) {
+            logger.warn("Enqueue redirect statistics failed, fullShortUrl={}, reason={}", fullShortUrl, ex.message)
         }
-        ((HttpServletResponse) response).sendRedirect(targetUrl);
+        (response as HttpServletResponse).sendRedirect(targetUrl)
     }
 
-    private void doNotFound(ServletResponse response) throws IOException {
-        ((HttpServletResponse) response).sendRedirect("/page/notfound");
+    @Throws(IOException::class)
+    private fun doNotFound(response: ServletResponse) {
+        (response as HttpServletResponse).sendRedirect("/page/notfound")
+    }
+
+    private companion object {
+        private val logger: Logger = LoggerFactory.getLogger(LinkServiceImpl::class.java)
+        const val MAX_BATCH_CREATE_SIZE = 100
     }
 }

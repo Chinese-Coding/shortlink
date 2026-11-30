@@ -1,120 +1,112 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import cn.hutool.core.bean.BeanUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.dao.entity.LinkDO;
-import dev.haotangyuan.shortlink.dao.mapper.LinkMapper;
-import dev.haotangyuan.shortlink.dto.req.RecycleBinLinkPageReqDTO;
-import dev.haotangyuan.shortlink.dto.req.RecycleBinRemoveReqDTO;
-import dev.haotangyuan.shortlink.dto.req.RecycleBinRestoreReqDTO;
-import dev.haotangyuan.shortlink.dto.req.RecycleBinSaveReqDTO;
-import dev.haotangyuan.shortlink.vo.LinkPageVO;
-import dev.haotangyuan.shortlink.service.RecycleBinService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Service;
+import cn.hutool.core.bean.BeanUtil
+import com.baomidou.mybatisplus.core.metadata.IPage
+import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
+import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_IS_NULL_SHORT_LINK_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.dao.entity.LinkDO
+import dev.haotangyuan.shortlink.dao.mapper.LinkMapper
+import dev.haotangyuan.shortlink.dto.req.RecycleBinLinkPageReqDTO
+import dev.haotangyuan.shortlink.dto.req.RecycleBinRemoveReqDTO
+import dev.haotangyuan.shortlink.dto.req.RecycleBinRestoreReqDTO
+import dev.haotangyuan.shortlink.dto.req.RecycleBinSaveReqDTO
+import dev.haotangyuan.shortlink.service.RecycleBinService
+import dev.haotangyuan.shortlink.vo.LinkPageVO
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.stereotype.Service
 
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.GOTO_IS_NULL_SHORT_LINK_KEY;
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.GOTO_SHORT_LINK_KEY;
-
-/**
- * 回收站管理接口实现层
- *
- * @author: haotangyuan
- */
 @Service
-@RequiredArgsConstructor
-@Slf4j
-public class RecycleBinServiceImpl extends ServiceImpl<LinkMapper, LinkDO> implements RecycleBinService {
+class RecycleBinServiceImpl(
+    private val stringRedisTemplate: StringRedisTemplate,
+    private val groupOwnershipService: GroupOwnershipVerifier,
+) : ServiceImpl<LinkMapper, LinkDO>(), RecycleBinService {
 
-    private final StringRedisTemplate stringRedisTemplate;
-    private final GroupOwnershipVerifier groupOwnershipService;
-
-    @Override
-    public void saveRecycledBin(RecycleBinSaveReqDTO recycleBinSaveReqDTO) {
-        groupOwnershipService.assertOwnedByCurrentUser(recycleBinSaveReqDTO.getGid());
-        LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
-                .eq(LinkDO::getFullShortUrl, recycleBinSaveReqDTO.getFullShortUrl())
-                .eq(LinkDO::getGid, recycleBinSaveReqDTO.getGid())
-                .eq(LinkDO::getEnableStatus, 0)
-                .eq(LinkDO::getDelFlag, 0);
-        LinkDO linkDO = LinkDO.builder()
-                .enableStatus(1)
-                .delTime(System.currentTimeMillis())
-                .build();
+    override fun saveRecycledBin(recycleBinSaveReqDTO: RecycleBinSaveReqDTO) {
+        groupOwnershipService.assertOwnedByCurrentUser(recycleBinSaveReqDTO.gid.orEmpty())
+        val updateWrapper = KtUpdateWrapper(LinkDO::class.java)
+            .eq(LinkDO::fullShortUrl, recycleBinSaveReqDTO.fullShortUrl)
+            .eq(LinkDO::gid, recycleBinSaveReqDTO.gid)
+            .eq(LinkDO::enableStatus, 0)
+            .eq(LinkDO::delFlag, 0)
+        val linkDO = LinkDO.builder()
+            .enableStatus(1)
+            .delTime(System.currentTimeMillis())
+            .build()
         if (baseMapper.update(linkDO, updateWrapper) < 1) {
-            throw new ClientException("短链接记录不存在");
+            throw ClientException("短链接记录不存在")
         }
-        deleteCache(String.format(GOTO_SHORT_LINK_KEY, recycleBinSaveReqDTO.getFullShortUrl()));
+        deleteCache(String.format(GOTO_SHORT_LINK_KEY, recycleBinSaveReqDTO.fullShortUrl))
     }
 
-    @Override
-    public IPage<LinkPageVO> pageRecycleBinLink(RecycleBinLinkPageReqDTO recycleBinLinkPageReqDTO) {
-        groupOwnershipService.assertAllOwnedByCurrentUser(recycleBinLinkPageReqDTO.getGidList());
-        LambdaQueryWrapper<LinkDO> queryWrapper = Wrappers.lambdaQuery(LinkDO.class)
-                .eq(LinkDO::getDelFlag, 0)
-                .in(LinkDO::getGid, recycleBinLinkPageReqDTO.getGidList())
-                .eq(LinkDO::getEnableStatus, 1)
-                .orderByDesc(LinkDO::getUpdateTime);
-        Page<LinkDO> page = new Page<>(recycleBinLinkPageReqDTO.getCurrent(), recycleBinLinkPageReqDTO.getSize());
-        IPage<LinkDO> resultPage = baseMapper.selectPage(page, queryWrapper);
-        return resultPage.convert(each -> {
-            LinkPageVO bean = BeanUtil.toBean(each, LinkPageVO.class);
-            bean.setDomain("http://" + bean.getDomain());
-            bean.setTodayPv(0);
-            bean.setTodayUv(0);
-            bean.setTodayUip(0);
-            return bean;
-        });
+    override fun pageRecycleBinLink(recycleBinLinkPageReqDTO: RecycleBinLinkPageReqDTO): IPage<LinkPageVO> {
+        val gidList = recycleBinLinkPageReqDTO.gidList ?: throw ClientException("分组标识为空")
+        groupOwnershipService.assertAllOwnedByCurrentUser(gidList)
+        val queryWrapper = KtQueryWrapper(LinkDO::class.java)
+            .eq(LinkDO::delFlag, 0)
+            .`in`(LinkDO::gid, gidList)
+            .eq(LinkDO::enableStatus, 1)
+            .orderByDesc(LinkDO::updateTime)
+        val page = Page<LinkDO>(recycleBinLinkPageReqDTO.current, recycleBinLinkPageReqDTO.size)
+        val resultPage = baseMapper.selectPage(page, queryWrapper)
+        return resultPage.convert { each ->
+            val bean = BeanUtil.toBean(each, LinkPageVO::class.java)
+            bean.domain = "http://" + bean.domain
+            bean.todayPv = 0
+            bean.todayUv = 0
+            bean.todayUip = 0
+            bean
+        }
     }
 
-    @Override
-    public void restoreLink(RecycleBinRestoreReqDTO recycleBinRestoreReqDTO) {
-        groupOwnershipService.assertOwnedByCurrentUser(recycleBinRestoreReqDTO.getGid());
-        LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
-                .eq(LinkDO::getFullShortUrl, recycleBinRestoreReqDTO.getFullShortUrl())
-                .eq(LinkDO::getGid, recycleBinRestoreReqDTO.getGid())
-                .eq(LinkDO::getEnableStatus, 1)
-                .eq(LinkDO::getDelFlag, 0);
-        LinkDO linkDO = LinkDO.builder()
-                .enableStatus(0)
-                .build();
+    override fun restoreLink(recycleBinRestoreReqDTO: RecycleBinRestoreReqDTO) {
+        groupOwnershipService.assertOwnedByCurrentUser(recycleBinRestoreReqDTO.gid.orEmpty())
+        val updateWrapper = KtUpdateWrapper(LinkDO::class.java)
+            .eq(LinkDO::fullShortUrl, recycleBinRestoreReqDTO.fullShortUrl)
+            .eq(LinkDO::gid, recycleBinRestoreReqDTO.gid)
+            .eq(LinkDO::enableStatus, 1)
+            .eq(LinkDO::delFlag, 0)
+        val linkDO = LinkDO.builder()
+            .enableStatus(0)
+            .build()
         if (baseMapper.update(linkDO, updateWrapper) < 1) {
-            throw new ClientException("短链接记录不存在");
+            throw ClientException("短链接记录不存在")
         }
-        deleteCache(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, recycleBinRestoreReqDTO.getFullShortUrl()));
+        deleteCache(String.format(GOTO_IS_NULL_SHORT_LINK_KEY, recycleBinRestoreReqDTO.fullShortUrl))
     }
 
-    @Override
-    public void removeLink(RecycleBinRemoveReqDTO recycleBinRemoveReqDTO) {
-        groupOwnershipService.assertOwnedByCurrentUser(recycleBinRemoveReqDTO.getGid());
-        LambdaUpdateWrapper<LinkDO> updateWrapper = Wrappers.lambdaUpdate(LinkDO.class)
-                .eq(LinkDO::getFullShortUrl, recycleBinRemoveReqDTO.getFullShortUrl())
-                .eq(LinkDO::getGid, recycleBinRemoveReqDTO.getGid())
-                .eq(LinkDO::getEnableStatus, 1)
-                .eq(LinkDO::getDelFlag, 0);
-        LinkDO delLinkDO = LinkDO.builder()
-                .delTime(System.currentTimeMillis())
-                .build();
-        delLinkDO.setDelFlag(1);
+    override fun removeLink(recycleBinRemoveReqDTO: RecycleBinRemoveReqDTO) {
+        groupOwnershipService.assertOwnedByCurrentUser(recycleBinRemoveReqDTO.gid.orEmpty())
+        val updateWrapper = KtUpdateWrapper(LinkDO::class.java)
+            .eq(LinkDO::fullShortUrl, recycleBinRemoveReqDTO.fullShortUrl)
+            .eq(LinkDO::gid, recycleBinRemoveReqDTO.gid)
+            .eq(LinkDO::enableStatus, 1)
+            .eq(LinkDO::delFlag, 0)
+        val delLinkDO = LinkDO.builder()
+            .delTime(System.currentTimeMillis())
+            .build()
+        delLinkDO.delFlag = 1
         if (baseMapper.update(delLinkDO, updateWrapper) < 1) {
-            throw new ClientException("短链接记录不存在");
+            throw ClientException("短链接记录不存在")
         }
     }
 
-    private void deleteCache(String key) {
+    private fun deleteCache(key: String) {
         try {
-            stringRedisTemplate.delete(key);
-        } catch (Exception ex) {
-            log.warn("Delete short-link cache failed, key={}", key, ex);
+            stringRedisTemplate.delete(key)
+        } catch (ex: Exception) {
+            logger.warn("Delete short-link cache failed, key={}", key, ex)
         }
+    }
+
+    private companion object {
+        private val logger: Logger = LoggerFactory.getLogger(RecycleBinServiceImpl::class.java)
     }
 }

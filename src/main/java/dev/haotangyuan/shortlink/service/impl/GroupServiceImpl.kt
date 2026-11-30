@@ -1,200 +1,188 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.dao.entity.GroupDO;
-import dev.haotangyuan.shortlink.dao.mapper.GroupMapper;
-import dev.haotangyuan.shortlink.dto.req.GroupSortReqDTO;
-import dev.haotangyuan.shortlink.dto.req.GroupUpdateReqDTO;
-import dev.haotangyuan.shortlink.vo.GroupLinkCountQueryVO;
-import dev.haotangyuan.shortlink.vo.GroupVO;
-import dev.haotangyuan.shortlink.service.GroupService;
-import dev.haotangyuan.shortlink.service.LinkService;
-import dev.haotangyuan.shortlink.toolkit.RandomGenerator;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
-import org.redisson.api.RedissonClient;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.types.Expiration;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.LOCK_GROUP_CREATE_KEY;
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.USER_GIDS_KEY;
+import cn.hutool.core.bean.BeanUtil
+import cn.hutool.core.collection.CollUtil
+import cn.hutool.core.util.StrUtil
+import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
+import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_GROUP_CREATE_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_GIDS_KEY
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.dao.entity.GroupDO
+import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
+import dev.haotangyuan.shortlink.dto.req.GroupSortReqDTO
+import dev.haotangyuan.shortlink.dto.req.GroupUpdateReqDTO
+import dev.haotangyuan.shortlink.service.GroupService
+import dev.haotangyuan.shortlink.service.LinkService
+import dev.haotangyuan.shortlink.toolkit.RandomGenerator
+import dev.haotangyuan.shortlink.vo.GroupVO
+import org.redisson.api.RedissonClient
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.types.Expiration
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.concurrent.TimeUnit
 
 /**
  * 短链接分组接口实现层
  *
  * @author: haotangyuan
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
-public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupDO> implements GroupService {
+class GroupServiceImpl(
+    private val linkService: LinkService,
+    private val redissonClient: RedissonClient,
+    private val stringRedisTemplate: StringRedisTemplate,
+) : ServiceImpl<GroupMapper, GroupDO>(), GroupService {
 
-    private final LinkService linkService;
-    private final RedissonClient redissonClient;
-    private final StringRedisTemplate stringRedisTemplate;
+    @field:Value("\${short-link.group.max-num}")
+    private var groupMaxNum: Int = 0
 
-    @Value("${short-link.group.max-num}")
-    private Integer groupMaxNum;
+    @field:Value("\${short-link.session-ttl-minutes:30}")
+    private var sessionTtlMinutes: Int = 0
 
-    @Value("${short-link.session-ttl-minutes:30}")
-    private int sessionTtlMinutes;
-
-    @Override
-    public void saveGroup(String groupName) {
-        saveGroup(UserContext.getUsername(), groupName);
+    override fun saveGroup(groupName: String?) {
+        saveGroup(UserContext.getUsername() ?: throw ClientException("用户未登录"), groupName)
     }
 
-    @Override
-    public void saveGroup(String username, String groupName) {
-        var normalizedName = validateGroupName(groupName);
-        var lock = redissonClient.getLock(String.format(LOCK_GROUP_CREATE_KEY, username));
-        lock.lock();
+    override fun saveGroup(username: String, groupName: String?) {
+        val normalizedName = validateGroupName(groupName)
+        val lock = redissonClient.getLock(String.format(LOCK_GROUP_CREATE_KEY, username))
+        lock.lock()
         try {
-            LambdaQueryWrapper<GroupDO> queryWrapper = Wrappers.lambdaQuery(GroupDO.class)
-                    .eq(GroupDO::getUsername, username)
-                    .eq(GroupDO::getDelFlag, 0);
-            var groupDOList = baseMapper.selectList(queryWrapper);
-            if (CollUtil.isNotEmpty(groupDOList) && groupDOList.size() >= groupMaxNum) {
-                throw new ClientException(String.format("已超出最大分组数：%d", groupMaxNum));
+            val queryWrapper = KtQueryWrapper(GroupDO::class.java)
+                .eq(GroupDO::username, username)
+                .eq(GroupDO::delFlag, 0)
+            val groupDOList: List<GroupDO> = baseMapper.selectList(queryWrapper)
+            if (CollUtil.isNotEmpty(groupDOList) && groupDOList.size >= groupMaxNum) {
+                throw ClientException(String.format("已超出最大分组数：%d", groupMaxNum))
             }
-            String gid;
+            var gid: String
             do {
-                gid = RandomGenerator.generateRandom();
-            } while (hasGid(username, gid));
-            GroupDO groupDO = GroupDO.builder()
-                    .gid(gid)
-                    .sortOrder(0)
-                    .username(username)
-                    .name(normalizedName)
-                    .build();
+                gid = RandomGenerator.generateRandom()
+            } while (hasGid(username, gid))
+            val groupDO = GroupDO.builder()
+                .gid(gid)
+                .sortOrder(0)
+                .username(username)
+                .name(normalizedName)
+                .build()
             if (baseMapper.insert(groupDO) < 1) {
-                throw new ClientException("创建分组失败");
+                throw ClientException("创建分组失败")
             }
             // 维护正向索引集合：user_gids
             try {
-                var key = String.format(USER_GIDS_KEY, username);
-                stringRedisTemplate.opsForSet().add(key, gid);
-                stringRedisTemplate.expire(key, Expiration.from(sessionTtlMinutes, java.util.concurrent.TimeUnit.MINUTES));
-            } catch (Exception e) {
-                log.error("Maintain user_gids on create error, username={}, gid={}", username, gid, e);
+                val key = String.format(USER_GIDS_KEY, username)
+                stringRedisTemplate.opsForSet().add(key, gid)
+                stringRedisTemplate.expire(key, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
+            } catch (e: Exception) {
+                logger.error("Maintain user_gids on create error, username={}, gid={}", username, gid, e)
             }
         } finally {
-            lock.unlock();
+            lock.unlock()
         }
     }
 
-    private boolean hasGid(String username, String gid) {
-        LambdaQueryWrapper<GroupDO> queryWrapper = Wrappers.lambdaQuery(GroupDO.class)
-                .eq(GroupDO::getGid, gid)
-                .eq(GroupDO::getUsername, username);
-        var hasGroupFlag = baseMapper.selectOne(queryWrapper);
-        return hasGroupFlag != null;
+    private fun hasGid(username: String, gid: String): Boolean {
+        val queryWrapper = KtQueryWrapper(GroupDO::class.java)
+            .eq(GroupDO::gid, gid)
+            .eq(GroupDO::username, username)
+        val hasGroupFlag = baseMapper.selectOne(queryWrapper)
+        return hasGroupFlag != null
     }
 
-    @Override
-    public void updateGroup(GroupUpdateReqDTO groupUpdateReqDTO) {
-        var normalizedName = validateGroupName(groupUpdateReqDTO.getName());
-        LambdaUpdateWrapper<GroupDO> updateWrapper = Wrappers.lambdaUpdate(GroupDO.class)
-                .eq(GroupDO::getDelFlag, 0)
-                .eq(GroupDO::getUsername, UserContext.getUsername())
-                .eq(GroupDO::getGid, groupUpdateReqDTO.getGid());
-        var groupDO = new GroupDO();
-        groupDO.setName(normalizedName);
+    override fun updateGroup(groupUpdateReqDTO: GroupUpdateReqDTO) {
+        val normalizedName = validateGroupName(groupUpdateReqDTO.name)
+        val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
+            .eq(GroupDO::delFlag, 0)
+            .eq(GroupDO::username, UserContext.getUsername())
+            .eq(GroupDO::gid, groupUpdateReqDTO.gid)
+        val groupDO = GroupDO()
+        groupDO.name = normalizedName
         if (baseMapper.update(groupDO, updateWrapper) < 1) {
-            throw new ClientException("分组不存在");
+            throw ClientException("分组不存在")
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void deleteGroup(@NonNull String gid) {
-        var groupLinkCounts = linkService.listGroupLinkCount(List.of(gid));
-        boolean hasLinks = groupLinkCounts.stream()
-                .anyMatch(each -> each.getLinkCount() != null && each.getLinkCount() > 0);
+    @Transactional(rollbackFor = [Exception::class])
+    override fun deleteGroup(gid: String) {
+        val groupLinkCounts = linkService.listGroupLinkCount(listOf(gid))
+        val hasLinks = groupLinkCounts.any { each ->
+            val linkCount = each.linkCount
+            linkCount != null && linkCount > 0
+        }
         if (hasLinks) {
-            throw new ClientException("请先移动或删除分组内的短链接");
+            throw ClientException("请先移动或删除分组内的短链接")
         }
-        LambdaUpdateWrapper<GroupDO> updateWrapper = Wrappers.lambdaUpdate(GroupDO.class)
-                .eq(GroupDO::getDelFlag, 0)
-                .eq(GroupDO::getUsername, UserContext.getUsername())
-                .eq(GroupDO::getGid, gid);
-        var groupDO = new GroupDO();
-        groupDO.setDelFlag(1);
+        val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
+            .eq(GroupDO::delFlag, 0)
+            .eq(GroupDO::username, UserContext.getUsername())
+            .eq(GroupDO::gid, gid)
+        val groupDO = GroupDO()
+        groupDO.delFlag = 1
         if (baseMapper.update(groupDO, updateWrapper) < 1) {
-            throw new ClientException("分组不存在");
+            throw ClientException("分组不存在")
         }
         try {
-            String key = String.format(USER_GIDS_KEY, UserContext.getUsername());
-            stringRedisTemplate.opsForSet().remove(key, gid);
-        } catch (Exception e) {
-            log.error("Maintain user_gids on delete error, username={}, gid={}", UserContext.getUsername(), gid, e);
+            val key = String.format(USER_GIDS_KEY, UserContext.getUsername())
+            stringRedisTemplate.opsForSet().remove(key, gid)
+        } catch (e: Exception) {
+            logger.error("Maintain user_gids on delete error, username={}, gid={}", UserContext.getUsername(), gid, e)
         }
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void sortGroup(List<GroupSortReqDTO> groupSortReqDTOs) {
-        if (groupSortReqDTOs == null || groupSortReqDTOs.size() > groupMaxNum) {
-            throw new ClientException("分组排序参数不正确");
+    @Transactional(rollbackFor = [Exception::class])
+    override fun sortGroup(groupSortReqDTOs: MutableList<GroupSortReqDTO>) {
+        if (groupSortReqDTOs.size > groupMaxNum) {
+            throw ClientException("分组排序参数不正确")
         }
-        groupSortReqDTOs.forEach(groupSortReqDTO -> {
-            GroupDO groupDO = GroupDO.builder()
-                    .sortOrder(groupSortReqDTO.getSortOrder())
-                    .build();
-            LambdaUpdateWrapper<GroupDO> updateWrapper = Wrappers.lambdaUpdate(GroupDO.class)
-                    .eq(GroupDO::getDelFlag, 0)
-                    .eq(GroupDO::getUsername, UserContext.getUsername())
-                    .eq(GroupDO::getGid, groupSortReqDTO.getGid());
+        groupSortReqDTOs.forEach { groupSortReqDTO ->
+            val groupDO = GroupDO.builder()
+                .sortOrder(groupSortReqDTO.sortOrder)
+                .build()
+            val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
+                .eq(GroupDO::delFlag, 0)
+                .eq(GroupDO::username, UserContext.getUsername())
+                .eq(GroupDO::gid, groupSortReqDTO.gid)
             if (baseMapper.update(groupDO, updateWrapper) < 1) {
-                throw new ClientException("分组不存在");
+                throw ClientException("分组不存在")
             }
-        });
-    }
-
-    @Override
-    public List<GroupVO> listGroup() {
-        Wrapper<GroupDO> queryWrapper = Wrappers.lambdaQuery(GroupDO.class)
-                .eq(GroupDO::getDelFlag, 0)
-                .eq(GroupDO::getUsername, UserContext.getUsername())
-                .orderByDesc(GroupDO::getSortOrder, GroupDO::getUpdateTime);
-        List<GroupDO> groupDOList = baseMapper.selectList(queryWrapper);
-        List<GroupLinkCountQueryVO> listResult = linkService
-                .listGroupLinkCount(groupDOList.stream().map(GroupDO::getGid).toList());
-        List<GroupVO> groupRespDTOList = BeanUtil.copyToList(groupDOList, GroupVO.class);
-        Map<String, GroupLinkCountQueryVO> countMap = listResult.stream()
-                .collect(Collectors.toMap(GroupLinkCountQueryVO::getGid, Function.identity()));
-        groupRespDTOList.forEach(each -> {
-            GroupLinkCountQueryVO count = countMap.get(each.getGid());
-            each.setLinkCount(count == null ? 0 : count.getLinkCount());
-            each.setTotalPv(count == null || count.getTotalPv() == null ? 0L : count.getTotalPv());
-            each.setTodayPv(count == null || count.getTodayPv() == null ? 0L : count.getTodayPv());
-        });
-        return groupRespDTOList;
-    }
-
-    private String validateGroupName(String groupName) {
-        var normalizedName = StrUtil.trim(groupName);
-        if (StrUtil.isBlank(normalizedName) || normalizedName.length() > 64) {
-            throw new ClientException("分组名称长度应为 1-64 个字符");
         }
-        return normalizedName;
+    }
+
+    override fun listGroup(): List<GroupVO> {
+        val queryWrapper = KtQueryWrapper(GroupDO::class.java)
+            .eq(GroupDO::delFlag, 0)
+            .eq(GroupDO::username, UserContext.getUsername())
+            .orderByDesc(GroupDO::sortOrder)
+            .orderByDesc(GroupDO::updateTime)
+        val groupDOList: List<GroupDO> = baseMapper.selectList(queryWrapper)
+        val listResult = linkService.listGroupLinkCount(groupDOList.mapNotNull { it.gid })
+        val groupRespDTOList: List<GroupVO> = BeanUtil.copyToList(groupDOList, GroupVO::class.java)
+        val countMap = listResult.associateBy { it.gid }
+        groupRespDTOList.forEach { each ->
+            val count = countMap[each.gid]
+            each.linkCount = if (count == null) 0 else count.linkCount
+            each.totalPv = count?.totalPv ?: 0L
+            each.todayPv = count?.todayPv ?: 0L
+        }
+        return groupRespDTOList
+    }
+
+    private fun validateGroupName(groupName: String?): String {
+        val normalizedName = StrUtil.trim(groupName)
+        if (StrUtil.isBlank(normalizedName) || normalizedName.length > 64) {
+            throw ClientException("分组名称长度应为 1-64 个字符")
+        }
+        return normalizedName
+    }
+
+    private companion object {
+        private val logger: Logger = LoggerFactory.getLogger(GroupServiceImpl::class.java)
     }
 }

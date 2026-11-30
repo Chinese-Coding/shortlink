@@ -1,85 +1,89 @@
-package dev.haotangyuan.shortlink.common.web;
+package dev.haotangyuan.shortlink.common.web
 
-import com.alibaba.fastjson2.JSON;
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.config.UserFlowRiskControlConfiguration;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.common.convention.result.Results;
-import jakarta.servlet.*;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.scripting.support.ResourceScriptSource;
+import com.alibaba.fastjson2.JSON
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.config.UserFlowRiskControlConfiguration
+import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.PUBLIC_USERNAME
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.FLOW_LIMIT_ERROR
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.common.convention.result.Results
+import jakarta.servlet.Filter
+import jakarta.servlet.FilterChain
+import jakarta.servlet.ServletException
+import jakarta.servlet.ServletRequest
+import jakarta.servlet.ServletResponse
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
+import org.springframework.core.io.ClassPathResource
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.script.DefaultRedisScript
+import org.springframework.scripting.support.ResourceScriptSource
 
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Collections;
-
-import static dev.haotangyuan.shortlink.common.constant.UserConstant.PUBLIC_USERNAME;
-import static dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.FLOW_LIMIT_ERROR;
+import java.io.IOException
 
 /**
  * 用户操作流量风控过滤器
  *
  * @author: haotangyuan
  */
-@Slf4j
-@RequiredArgsConstructor
-public class UserFlowRiskControlFilter implements Filter {
+class UserFlowRiskControlFilter(
+    private val stringRedisTemplate: StringRedisTemplate,
+    private val userFlowRiskControlConfiguration: UserFlowRiskControlConfiguration,
+) : Filter {
 
-    private final StringRedisTemplate stringRedisTemplate;
-    private final UserFlowRiskControlConfiguration userFlowRiskControlConfiguration;
-
-    private static final String USER_FLOW_RISK_CONTROL_LUA_SCRIPT_PATH = "lua/user_flow_risk_control.lua";
-    private static final DefaultRedisScript<Long> REDIS_SCRIPT;
-
-    static {
-        REDIS_SCRIPT = new DefaultRedisScript<>();
-        REDIS_SCRIPT.setScriptSource(new ResourceScriptSource(new ClassPathResource(USER_FLOW_RISK_CONTROL_LUA_SCRIPT_PATH)));
-        REDIS_SCRIPT.setResultType(Long.class);
-    }
-
-    @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain filterChain) throws IOException, ServletException {
-        String username = UserContext.getUsername();
-        String method = ((HttpServletRequest) request).getMethod();
-        if (isReadOnly(method) || username == null || PUBLIC_USERNAME.equals(username)) {
-            filterChain.doFilter(request, response);
-            return;
+    @Throws(IOException::class, ServletException::class)
+    override fun doFilter(request: ServletRequest, response: ServletResponse, filterChain: FilterChain) {
+        val username = UserContext.getUsername()
+        val method = (request as HttpServletRequest).method
+        if (isReadOnly(method) || username == null || PUBLIC_USERNAME == username) {
+            filterChain.doFilter(request, response)
+            return
         }
-        Long result;
+        val result: Long?
         try {
-            result = stringRedisTemplate.execute(REDIS_SCRIPT, Collections.singletonList(username), String.valueOf(userFlowRiskControlConfiguration.getTimeWindow()));
-        } catch (Exception ex) {
-            log.error("执行用户请求流量限制LUA脚本出错", ex);
-            tooMany((HttpServletResponse) response);
-            return;
+            result = stringRedisTemplate.execute(
+                REDIS_SCRIPT,
+                listOf(username),
+                userFlowRiskControlConfiguration.timeWindow.toString(),
+            )
+        } catch (ex: Exception) {
+            log.error("执行用户请求流量限制LUA脚本出错", ex)
+            tooMany(response as HttpServletResponse)
+            return
         }
-        if (result == null || result > userFlowRiskControlConfiguration.getMaxAccessCount()) {
-            tooMany((HttpServletResponse) response);
-            return;
+        if (result == null || result > userFlowRiskControlConfiguration.maxAccessCount!!) {
+            tooMany(response as HttpServletResponse)
+            return
         }
-        filterChain.doFilter(request, response);
+        filterChain.doFilter(request, response)
     }
 
-    private boolean isReadOnly(String method) {
-        return "GET".equalsIgnoreCase(method)
-                || "HEAD".equalsIgnoreCase(method)
-                || "OPTIONS".equalsIgnoreCase(method);
-    }
+    private fun isReadOnly(method: String?): Boolean =
+        "GET".equals(method, ignoreCase = true) ||
+            "HEAD".equals(method, ignoreCase = true) ||
+            "OPTIONS".equals(method, ignoreCase = true)
 
-    private void tooMany(HttpServletResponse resp) throws IOException {
+    @Throws(IOException::class)
+    private fun tooMany(resp: HttpServletResponse) {
         // 用户级限流：返回 429，携带 JSON 错误体
-        resp.setStatus(429);
-        resp.setCharacterEncoding("UTF-8");
-        resp.setContentType("application/json;charset=UTF-8");
-        String body = JSON.toJSONString(Results.failure(new ClientException(FLOW_LIMIT_ERROR)));
-        try (PrintWriter writer = resp.getWriter()) {
-            writer.print(body);
+        resp.status = 429
+        resp.characterEncoding = "UTF-8"
+        resp.contentType = "application/json;charset=UTF-8"
+        val body = JSON.toJSONString(Results.failure(ClientException(FLOW_LIMIT_ERROR)))
+        resp.writer.use { writer ->
+            writer.print(body)
+        }
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(UserFlowRiskControlFilter::class.java)
+
+        private const val USER_FLOW_RISK_CONTROL_LUA_SCRIPT_PATH = "lua/user_flow_risk_control.lua"
+
+        private val REDIS_SCRIPT: DefaultRedisScript<Long> = DefaultRedisScript<Long>().apply {
+            setScriptSource(ResourceScriptSource(ClassPathResource(USER_FLOW_RISK_CONTROL_LUA_SCRIPT_PATH)))
+            resultType = Long::class.javaObjectType
         }
     }
 }

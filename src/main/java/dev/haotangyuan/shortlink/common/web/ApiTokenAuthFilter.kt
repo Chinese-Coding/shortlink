@@ -1,107 +1,111 @@
-package dev.haotangyuan.shortlink.common.web;
+package dev.haotangyuan.shortlink.common.web
 
-import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.common.convention.result.Results;
-import jakarta.servlet.*;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import cn.hutool.core.util.StrUtil
+import com.alibaba.fastjson2.JSON
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.API_TOKEN_HASH_KEY
+import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.PUBLIC_USERNAME
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_TOKEN_FAIL
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.common.convention.result.Results
+import jakarta.servlet.Filter
+import jakarta.servlet.FilterChain
+import jakarta.servlet.ServletException
+import jakarta.servlet.ServletRequest
+import jakarta.servlet.ServletResponse
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
+import org.springframework.data.redis.core.StringRedisTemplate
 
-import java.io.IOException;
-
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.API_TOKEN_HASH_KEY;
-import static dev.haotangyuan.shortlink.common.constant.UserConstant.PUBLIC_USERNAME;
-import static dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_TOKEN_FAIL;
+import java.io.IOException
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 /**
- * Core API Token 鉴权过滤器：拦截 /api/short-link/v1/*
+ * Core API Token 鉴权过滤器：拦截 /api/short-link/v1/ 下的接口
  * 校验 Authorization: Bearer {token}，通过 TokenService 解析 username
  * 仅设置 UserContext 的 username 字段
  *
  * @author: haotangyuan
  */
-@RequiredArgsConstructor
-@Slf4j
-public class ApiTokenAuthFilter implements Filter {
+class ApiTokenAuthFilter(private val stringRedisTemplate: StringRedisTemplate) : Filter {
 
-    private final StringRedisTemplate stringRedisTemplate;
-
-    @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
-        HttpServletRequest req = (HttpServletRequest) request;
-        HttpServletResponse resp = (HttpServletResponse) response;
+    @Throws(IOException::class, ServletException::class)
+    override fun doFilter(request: ServletRequest, response: ServletResponse, chain: FilterChain) {
+        val req = request as HttpServletRequest
+        val resp = response as HttpServletResponse
         // 解析 Authorization: Bearer {token}
-        String authz = req.getHeader("Authorization");
-        boolean hasAuthz = StrUtil.isNotBlank(authz);
-        boolean bearer = hasAuthz && StrUtil.startWithIgnoreCase(authz, "Bearer ");
+        val authz: String? = req.getHeader("Authorization")
+        val hasAuthz = StrUtil.isNotBlank(authz)
+        val bearer = hasAuthz && StrUtil.startWithIgnoreCase(authz, "Bearer ")
 
         // 仅对创建接口放行未携带 Authorization 的请求，并将其标记为 public 用户
         if (!hasAuthz && isCreatePath(req)) {
             try {
-                UserContext.setUsername(PUBLIC_USERNAME);
-                chain.doFilter(request, response);
+                UserContext.setUsername(PUBLIC_USERNAME)
+                chain.doFilter(request, response)
             } finally {
-                UserContext.removeUser();
+                UserContext.removeUser()
             }
-            return;
+            return
         }
 
         // 其它情况必须是 Bearer，并且可解析到有效用户名
         if (!bearer) {
-            unauthorized(resp);
-            return;
+            unauthorized(resp)
+            return
         }
-        String token = StrUtil.trim(authz.substring(7));
+        val token = StrUtil.trim(authz!!.substring(7))
         if (StrUtil.isBlank(token)) {
-            unauthorized(resp);
-            return;
+            unauthorized(resp)
+            return
         }
-        String username = null;
+        var username: String? = null
         try {
-            String tokenHash = sha256Hex(token);
-            String key = String.format(API_TOKEN_HASH_KEY, tokenHash);
-            username = stringRedisTemplate.opsForValue().get(key);
-        } catch (Exception ex) {
-            log.error("Read api token mapping error", ex);
+            val tokenHash = sha256Hex(token)
+            val key = String.format(API_TOKEN_HASH_KEY, tokenHash)
+            username = stringRedisTemplate.opsForValue().get(key)
+        } catch (ex: Exception) {
+            log.error("Read api token mapping error", ex)
         }
         if (StrUtil.isBlank(username)) {
-            unauthorized(resp);
-            return;
+            unauthorized(resp)
+            return
         }
         try {
-            UserContext.setUsername(username);
-            chain.doFilter(request, response);
+            UserContext.setUsername(username)
+            chain.doFilter(request, response)
         } finally {
-            UserContext.removeUser();
+            UserContext.removeUser()
         }
     }
 
-    private String sha256Hex(String s) {
+    private fun sha256Hex(s: String): String {
         try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] bytes = md.digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(bytes.length * 2);
-            for (byte b : bytes) sb.append(String.format("%02x", b));
-            return sb.toString();
-        } catch (Exception e) {
-            throw new ClientException(USER_TOKEN_FAIL);
+            val md = MessageDigest.getInstance("SHA-256")
+            val bytes = md.digest(s.toByteArray(StandardCharsets.UTF_8))
+            val sb = StringBuilder(bytes.size * 2)
+            for (b in bytes) sb.append(String.format("%02x", b))
+            return sb.toString()
+        } catch (e: Exception) {
+            throw ClientException(USER_TOKEN_FAIL)
         }
     }
 
-    private boolean isCreatePath(HttpServletRequest req) {
-        return "POST".equalsIgnoreCase(req.getMethod()) && "/api/short-link/v1/create".equals(req.getRequestURI());
+    private fun isCreatePath(req: HttpServletRequest): Boolean =
+        "POST".equals(req.method, ignoreCase = true) && "/api/short-link/v1/create" == req.requestURI
+
+    @Throws(IOException::class)
+    private fun unauthorized(resp: HttpServletResponse) {
+        resp.status = 401
+        resp.setHeader("WWW-Authenticate", "Bearer")
+        resp.contentType = "application/json;charset=UTF-8"
+        val body: Any = JSON.toJSONString(Results.failure(ClientException(USER_TOKEN_FAIL)))
+        resp.writer.print(body)
     }
 
-    private void unauthorized(HttpServletResponse resp) throws IOException {
-        resp.setStatus(401);
-        resp.setHeader("WWW-Authenticate", "Bearer");
-        resp.setContentType("application/json;charset=UTF-8");
-        Object body = JSON.toJSONString(Results.failure(new ClientException(USER_TOKEN_FAIL)));
-        resp.getWriter().print(body);
+    companion object {
+        private val log = LoggerFactory.getLogger(ApiTokenAuthFilter::class.java)
     }
 }

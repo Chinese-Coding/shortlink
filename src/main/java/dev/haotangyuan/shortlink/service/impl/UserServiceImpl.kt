@@ -1,290 +1,273 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.lang.UUID;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.toolkit.HashUtil;
-import dev.haotangyuan.shortlink.dao.entity.GroupDO;
-import dev.haotangyuan.shortlink.dao.entity.UserDO;
-import dev.haotangyuan.shortlink.dao.mapper.GroupMapper;
-import dev.haotangyuan.shortlink.dao.mapper.UserMapper;
-import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO;
-import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO;
-import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO;
-import dev.haotangyuan.shortlink.vo.UserLoginVO;
-import dev.haotangyuan.shortlink.vo.UserVO;
-import dev.haotangyuan.shortlink.service.GroupService;
-import dev.haotangyuan.shortlink.service.UserService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.RBloomFilter;
-import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
-import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.scripting.support.ResourceScriptSource;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.TimeUnit;
-
-import static dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.*;
-import static dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.*;
+import cn.hutool.core.bean.BeanUtil
+import cn.hutool.core.collection.CollUtil
+import cn.hutool.core.lang.UUID
+import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
+import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_USER_REGISTER_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_GIDS_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_EXIST
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_NAME_EXIST
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_NULL
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_SAVE_ERROR
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_TOKEN_FAIL
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.dao.entity.GroupDO
+import dev.haotangyuan.shortlink.dao.entity.UserDO
+import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
+import dev.haotangyuan.shortlink.dao.mapper.UserMapper
+import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
+import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
+import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO
+import dev.haotangyuan.shortlink.service.GroupService
+import dev.haotangyuan.shortlink.service.UserService
+import dev.haotangyuan.shortlink.toolkit.HashUtil
+import dev.haotangyuan.shortlink.vo.UserLoginVO
+import dev.haotangyuan.shortlink.vo.UserVO
+import org.redisson.api.RBloomFilter
+import org.redisson.api.RedissonClient
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+import org.springframework.beans.BeanUtils
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.core.io.ClassPathResource
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.script.DefaultRedisScript
+import org.springframework.scripting.support.ResourceScriptSource
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.concurrent.TimeUnit
 
 /**
  * 用户接口实现层
  *
  * @author: haotangyuan
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
-public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements UserService {
+class UserServiceImpl(
+    private val userRegisterCachePenetrationBloomFilter: RBloomFilter<String>,
+    private val redissonClient: RedissonClient,
+    private val stringRedisTemplate: StringRedisTemplate,
+    private val groupService: GroupService,
+    private val groupMapper: GroupMapper,
+) : ServiceImpl<UserMapper, UserDO>(), UserService {
 
-    private final RBloomFilter<String> userRegisterCachePenetrationBloomFilter;
-    private final RedissonClient redissonClient;
-    private final StringRedisTemplate stringRedisTemplate;
-    private final GroupService groupService;
-    private final GroupMapper groupMapper;
+    @field:Value("\${short-link.session-ttl-minutes:30}")
+    private var sessionTtlMinutes: Int = 0
 
-    @Value("${short-link.session-ttl-minutes:30}")
-    private int sessionTtlMinutes;
-
-    private static final String USER_GIDS_REFRESH_LUA_SCRIPT_PATH = "lua/user_gids_refresh.lua";
-    private static final DefaultRedisScript<Long> USER_GIDS_REFRESH_SCRIPT;
-
-    static {
-        USER_GIDS_REFRESH_SCRIPT = new DefaultRedisScript<>();
-        USER_GIDS_REFRESH_SCRIPT.setResultType(Long.class);
-        USER_GIDS_REFRESH_SCRIPT.setScriptSource(new ResourceScriptSource(new ClassPathResource(USER_GIDS_REFRESH_LUA_SCRIPT_PATH)));
+    override fun getByUsername(username: String): UserVO {
+        if (UserContext.getUsername() != username) {
+            throw ClientException("无权查看其他用户的信息")
+        }
+        val queryWrapper = KtQueryWrapper(UserDO::class.java)
+            .eq(UserDO::username, username)
+            .eq(UserDO::delFlag, 0)
+        val userDO: UserDO = baseMapper.selectOne(queryWrapper) ?: throw ClientException(USER_NULL)
+        val result = UserVO()
+        BeanUtils.copyProperties(userDO, result)
+        return result
     }
 
-    @Override
-    public UserVO getByUsername(String username) {
-        if (!Objects.equals(UserContext.getUsername(), username)) {
-            throw new ClientException("无权查看其他用户的信息");
-        }
-        LambdaQueryWrapper<UserDO> queryWrapper = Wrappers.lambdaQuery(UserDO.class)
-                .eq(UserDO::getUsername, username)
-                .eq(UserDO::getDelFlag, 0);
-        UserDO userDO = baseMapper.selectOne(queryWrapper);
-        if (userDO == null) {
-            throw new ClientException(BaseErrorCode.USER_NULL);
-        }
-        UserVO result = new UserVO();
-        BeanUtils.copyProperties(userDO, result);
-        return result;
-    }
-
-    @Override
-    public Boolean existsByUsername(String username) {
-        if (username == null || username.isBlank() || username.length() > 64) {
-            return false;
+    override fun existsByUsername(username: String): Boolean? {
+        if (username.isBlank() || username.length > 64) {
+            return false
         }
         if (!userRegisterCachePenetrationBloomFilter.contains(username)) {
-            return false;
+            return false
         }
-        LambdaQueryWrapper<UserDO> queryWrapper = Wrappers.lambdaQuery(UserDO.class)
-                .eq(UserDO::getUsername, username)
-                .eq(UserDO::getDelFlag, 0);
-        return baseMapper.selectCount(queryWrapper) > 0;
+        val queryWrapper = KtQueryWrapper(UserDO::class.java)
+            .eq(UserDO::username, username)
+            .eq(UserDO::delFlag, 0)
+        return baseMapper.selectCount(queryWrapper) > 0
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void register(UserRegisterReqDTO requestParam) {
-        validateRegistration(requestParam);
-        if (existsByUsername(requestParam.getUsername())) {
-            throw new ClientException(USER_NAME_EXIST);
+    @Transactional(rollbackFor = [Exception::class])
+    override fun register(userRegisterReqDTO: UserRegisterReqDTO) {
+        val username = validateRegistration(userRegisterReqDTO)
+        if (existsByUsername(username) == true) {
+            throw ClientException(USER_NAME_EXIST)
         }
-        RLock lock = redissonClient.getLock(LOCK_USER_REGISTER_KEY + requestParam.getUsername());
+        val lock = redissonClient.getLock(LOCK_USER_REGISTER_KEY + username)
         if (!lock.tryLock()) {
-            throw new ClientException(USER_NAME_EXIST);
+            throw ClientException(USER_NAME_EXIST)
         }
         try {
-            UserDO userDO = BeanUtil.toBean(requestParam, UserDO.class);
-            userDO.setPassword(HashUtil.encryptByBcrypt(requestParam.getPassword()));
-            int inserted = baseMapper.insert(userDO);
+            val userDO = BeanUtil.toBean(userRegisterReqDTO, UserDO::class.java)
+            userDO.password = HashUtil.encryptByBcrypt(userRegisterReqDTO.password)
+            val inserted = baseMapper.insert(userDO)
             if (inserted < 1) {
-                throw new ClientException(USER_SAVE_ERROR);
+                throw ClientException(USER_SAVE_ERROR)
             }
-            groupService.saveGroup(requestParam.getUsername(), "默认分组");
-            userRegisterCachePenetrationBloomFilter.add(requestParam.getUsername());
-        } catch (DuplicateKeyException ex) {
-            throw new ClientException(USER_EXIST);
+            groupService.saveGroup(username, "默认分组")
+            userRegisterCachePenetrationBloomFilter.add(username)
+        } catch (ex: DuplicateKeyException) {
+            throw ClientException(USER_EXIST)
         } finally {
-            lock.unlock();
+            lock.unlock()
         }
     }
 
-    @Override
-    public void updateByUsername(UserUpdateReqDTO userUpdateReqDTO) {
+    override fun updateByUsername(userUpdateReqDTO: UserUpdateReqDTO) {
         // 权限校验：仅允许当前登录用户修改自己的信息
-        String currentUsername = UserContext.getUsername();
-        if (currentUsername == null || !currentUsername.equals(userUpdateReqDTO.getUsername())) {
-            throw new ClientException("无权修改其他用户的信息");
+        val currentUsername = UserContext.getUsername()
+        if (currentUsername == null || currentUsername != userUpdateReqDTO.username) {
+            throw ClientException("无权修改其他用户的信息")
         }
-        LambdaUpdateWrapper<UserDO> updateWrapper = Wrappers.lambdaUpdate(UserDO.class)
-                .eq(UserDO::getUsername, userUpdateReqDTO.getUsername())
-                .eq(UserDO::getDelFlag, 0);
-        UserDO userDO = BeanUtil.toBean(userUpdateReqDTO, UserDO.class);
-        if (userDO.getPhone() != null && userDO.getPhone().contains("*")) {
-            userDO.setPhone(null);
+        val updateWrapper = KtUpdateWrapper(UserDO::class.java)
+            .eq(UserDO::username, userUpdateReqDTO.username)
+            .eq(UserDO::delFlag, 0)
+        val userDO = BeanUtil.toBean(userUpdateReqDTO, UserDO::class.java)
+        if (userDO.phone?.contains("*") == true) {
+            userDO.phone = null
         }
-        if (userUpdateReqDTO.getPassword() != null && !userUpdateReqDTO.getPassword().isEmpty()) {
-            validatePassword(userUpdateReqDTO.getPassword());
-            userDO.setPassword(HashUtil.encryptByBcrypt(userUpdateReqDTO.getPassword()));
+        val password = userUpdateReqDTO.password
+        if (!password.isNullOrEmpty()) {
+            validatePassword(password)
+            userDO.password = HashUtil.encryptByBcrypt(password)
         }
         if (baseMapper.update(userDO, updateWrapper) < 1) {
-            throw new ClientException(USER_NULL);
+            throw ClientException(USER_NULL)
         }
     }
 
-    @Override
-    public UserLoginVO login(UserLoginReqDTO userLoginReqDTO) {
-        if (userLoginReqDTO == null
-                || userLoginReqDTO.getUsername() == null
-                || userLoginReqDTO.getUsername().isBlank()
-                || userLoginReqDTO.getPassword() == null
-                || userLoginReqDTO.getPassword().isBlank()) {
-            throw new ClientException("用户名和密码不能为空");
+    override fun login(userLoginReqDTO: UserLoginReqDTO): UserLoginVO {
+        val username = userLoginReqDTO.username
+        val password = userLoginReqDTO.password
+        if (username.isNullOrBlank() || password.isNullOrBlank()) {
+            throw ClientException("用户名和密码不能为空")
         }
-        LambdaQueryWrapper<UserDO> queryWrapper = Wrappers.lambdaQuery(UserDO.class)
-                .eq(UserDO::getUsername, userLoginReqDTO.getUsername())
-                .eq(UserDO::getDelFlag, 0);
-        UserDO userDO = baseMapper.selectOne(queryWrapper);
-        if (userDO == null) {
-            throw new ClientException("用户不存在");
-        }
+        val queryWrapper = KtQueryWrapper(UserDO::class.java)
+            .eq(UserDO::username, username)
+            .eq(UserDO::delFlag, 0)
+        val userDO: UserDO = baseMapper.selectOne(queryWrapper) ?: throw ClientException("用户不存在")
         // BCrypt 密码校验
-        if (!HashUtil.decryptByBcrypt(userLoginReqDTO.getPassword(), userDO.getPassword())) {
-            throw new ClientException("密码错误");
+        if (!HashUtil.decryptByBcrypt(password, userDO.password)) {
+            throw ClientException("密码错误")
         }
-        Map<Object, Object> hasLoginMap = stringRedisTemplate.opsForHash().entries(USER_LOGIN_KEY + userLoginReqDTO.getUsername());
+        val sessionTtl = sessionTtlMinutes.toLong()
+        val hasLoginMap: Map<Any, Any> = stringRedisTemplate.opsForHash<Any, Any>().entries(USER_LOGIN_KEY + username)
         if (CollUtil.isNotEmpty(hasLoginMap)) {
             // 续期旧 token 的会话映射
-            String token = hasLoginMap.keySet().stream()
-                    .findFirst()
-                    .map(Object::toString)
-                    .orElseThrow(() -> new ClientException("用户登录错误"));
-            stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), userLoginReqDTO.getUsername(), sessionTtlMinutes, TimeUnit.MINUTES);
-            stringRedisTemplate.expire(USER_LOGIN_KEY + userLoginReqDTO.getUsername(), sessionTtlMinutes, TimeUnit.MINUTES);
+            val token = hasLoginMap.keys.firstOrNull()?.toString()
+                ?: throw ClientException("用户登录错误")
+            stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), username, sessionTtl, TimeUnit.MINUTES)
+            stringRedisTemplate.expire(USER_LOGIN_KEY + username, sessionTtl, TimeUnit.MINUTES)
             // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
-            refreshUserGidsIndex(userLoginReqDTO.getUsername());
-            return new UserLoginVO(token);
+            refreshUserGidsIndex(username)
+            return UserLoginVO(token)
         }
         // 生成新 token，并同时写入会话映射与用户名 Hash 索引
-        String uuid = UUID.randomUUID().toString();
-        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, uuid), userLoginReqDTO.getUsername(), sessionTtlMinutes, TimeUnit.MINUTES);
-        stringRedisTemplate.opsForHash().put(USER_LOGIN_KEY + userLoginReqDTO.getUsername(), uuid, "1");
-        stringRedisTemplate.expire(USER_LOGIN_KEY + userLoginReqDTO.getUsername(), sessionTtlMinutes, TimeUnit.MINUTES);
+        val uuid = UUID.randomUUID().toString()
+        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, uuid), username, sessionTtl, TimeUnit.MINUTES)
+        stringRedisTemplate.opsForHash<Any, Any>().put(USER_LOGIN_KEY + username, uuid, "1")
+        stringRedisTemplate.expire(USER_LOGIN_KEY + username, sessionTtl, TimeUnit.MINUTES)
         // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
-        refreshUserGidsIndex(userLoginReqDTO.getUsername());
-        return new UserLoginVO(uuid);
+        refreshUserGidsIndex(username)
+        return UserLoginVO(uuid)
     }
 
-    @Override
-    public Boolean checkLogin(String username, String token) {
-        String actualUsername = stringRedisTemplate.opsForValue().get(String.format(SESSION_KEY, token));
-        return actualUsername != null && actualUsername.equals(username);
+    override fun checkLogin(username: String, token: String): Boolean? {
+        val actualUsername = stringRedisTemplate.opsForValue().get(String.format(SESSION_KEY, token))
+        return actualUsername != null && actualUsername == username
     }
 
-    @Override
-    public void logout(String username, String token) {
+    override fun logout(username: String, token: String) {
         // 幂等：即使 token 已过期或不存在也返回成功
-        if (username == null || token == null) {
-            return;
-        }
-        String key = String.format(SESSION_KEY, token);
-        String actualUsername;
-        try {
-            actualUsername = stringRedisTemplate.opsForValue().get(key);
-        } catch (Exception ex) {
-            log.warn("Logout read session error, username={}", username, ex);
-            return;
+        val key = String.format(SESSION_KEY, token)
+        val actualUsername: String? = try {
+            stringRedisTemplate.opsForValue().get(key)
+        } catch (ex: Exception) {
+            logger.warn("Logout read session error, username={}", username, ex)
+            return
         }
         if (actualUsername == null) {
-            return;
+            return
         }
-        if (!Objects.equals(actualUsername, username)) {
-            throw new ClientException(USER_TOKEN_FAIL);
-        }
-        try {
-            stringRedisTemplate.delete(key);
-        } catch (Exception ex) {
-            log.warn("Logout delete session error, username={}", username, ex);
+        if (actualUsername != username) {
+            throw ClientException(USER_TOKEN_FAIL)
         }
         try {
-            stringRedisTemplate.opsForHash().delete(USER_LOGIN_KEY + actualUsername, token);
-        } catch (Exception ex) {
-            log.warn("Logout delete token index error, username={}", actualUsername, ex);
+            stringRedisTemplate.delete(key)
+        } catch (ex: Exception) {
+            logger.warn("Logout delete session error, username={}", username, ex)
+        }
+        try {
+            stringRedisTemplate.opsForHash<Any, Any>().delete(USER_LOGIN_KEY + actualUsername, token)
+        } catch (ex: Exception) {
+            logger.warn("Logout delete token index error, username={}", actualUsername, ex)
         }
     }
 
     /**
      * 刷新用户所有 gid 的反向索引 TTL（并纠偏 value）
      */
-    private void refreshUserGidsIndex(String username) {
-        LambdaQueryWrapper<GroupDO> queryWrapper = Wrappers.lambdaQuery(GroupDO.class)
-                .eq(GroupDO::getUsername, username)
-                .eq(GroupDO::getDelFlag, 0);
+    private fun refreshUserGidsIndex(username: String) {
+        val queryWrapper = KtQueryWrapper(GroupDO::class.java)
+            .eq(GroupDO::username, username)
+            .eq(GroupDO::delFlag, 0)
         try {
-            List<GroupDO> groups = groupMapper.selectList(queryWrapper);
-            String setKey = String.format(USER_GIDS_KEY, username);
-            if (groups == null || groups.isEmpty()) {
-                stringRedisTemplate.expire(setKey, sessionTtlMinutes, TimeUnit.MINUTES);
-                return;
+            val groups: List<GroupDO>? = groupMapper.selectList(queryWrapper)
+            val setKey = String.format(USER_GIDS_KEY, username)
+            if (groups.isNullOrEmpty()) {
+                stringRedisTemplate.expire(setKey, sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+                return
             }
-            List<String> keys = Collections.singletonList(setKey);
-            List<Object> args = new ArrayList<>();
-            args.add(String.valueOf(sessionTtlMinutes * 60));
-            for (GroupDO groupDO : groups) {
-                args.add(groupDO.getGid());
+            val keys = listOf(setKey)
+            val args = ArrayList<Any>()
+            args.add((sessionTtlMinutes * 60).toString())
+            for (groupDO in groups) {
+                groupDO.gid?.let { args.add(it) }
             }
-            stringRedisTemplate.execute(USER_GIDS_REFRESH_SCRIPT, keys, args.toArray());
-        } catch (Exception ex) {
-            log.error("Refresh user_gids index error, username={}", username, ex);
+            stringRedisTemplate.execute(USER_GIDS_REFRESH_SCRIPT, keys, *args.toTypedArray())
+        } catch (ex: Exception) {
+            logger.error("Refresh user_gids index error, username={}", username, ex)
         }
     }
 
-    private void validateRegistration(UserRegisterReqDTO requestParam) {
-        if (requestParam == null
-                || requestParam.getUsername() == null
-                || requestParam.getUsername().isBlank()
-                || requestParam.getUsername().length() > 64) {
-            throw new ClientException("用户名长度应为 1-64 个字符");
+    /**
+     * 校验注册参数，返回校验通过的用户名
+     */
+    private fun validateRegistration(requestParam: UserRegisterReqDTO): String {
+        val username = requestParam.username
+        if (username.isNullOrBlank() || username.length > 64) {
+            throw ClientException("用户名长度应为 1-64 个字符")
         }
-        validatePassword(requestParam.getPassword());
-        if (requestParam.getRealName() != null && requestParam.getRealName().length() > 256) {
-            throw new ClientException("真实姓名过长");
+        validatePassword(requestParam.password)
+        val realName = requestParam.realName
+        if (realName != null && realName.length > 256) {
+            throw ClientException("真实姓名过长")
         }
-        if (requestParam.getPhone() != null && requestParam.getPhone().length() > 128) {
-            throw new ClientException("手机号过长");
+        val phone = requestParam.phone
+        if (phone != null && phone.length > 128) {
+            throw ClientException("手机号过长")
         }
-        if (requestParam.getMail() != null && requestParam.getMail().length() > 512) {
-            throw new ClientException("邮箱过长");
+        val mail = requestParam.mail
+        if (mail != null && mail.length > 512) {
+            throw ClientException("邮箱过长")
+        }
+        return username
+    }
+
+    private fun validatePassword(password: String?) {
+        if (password == null || password.length < 8 || password.length > 72) {
+            throw ClientException("密码长度应为 8-72 个字符")
         }
     }
 
-    private void validatePassword(String password) {
-        if (password == null || password.length() < 8 || password.length() > 72) {
-            throw new ClientException("密码长度应为 8-72 个字符");
+    private companion object {
+        private val logger: Logger = LoggerFactory.getLogger(UserServiceImpl::class.java)
+
+        const val USER_GIDS_REFRESH_LUA_SCRIPT_PATH = "lua/user_gids_refresh.lua"
+
+        val USER_GIDS_REFRESH_SCRIPT: DefaultRedisScript<Long> = DefaultRedisScript<Long>().apply {
+            setResultType(Long::class.javaObjectType)
+            setScriptSource(ResourceScriptSource(ClassPathResource(USER_GIDS_REFRESH_LUA_SCRIPT_PATH)))
         }
     }
 }

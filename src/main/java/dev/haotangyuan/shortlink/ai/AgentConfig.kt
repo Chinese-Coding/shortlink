@@ -1,19 +1,18 @@
-package dev.haotangyuan.shortlink.ai;
+package dev.haotangyuan.shortlink.ai
 
-import dev.haotangyuan.shortlink.ai.tool.InsightTools;
-import dev.haotangyuan.shortlink.ai.tool.StatsTools;
-import io.agentscope.core.ReActAgent;
-import io.agentscope.core.model.OpenAIChatModel;
-import io.agentscope.core.tool.Toolkit;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-
-import java.time.LocalDate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Scope;
-import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import dev.haotangyuan.shortlink.ai.tool.InsightTools
+import dev.haotangyuan.shortlink.ai.tool.StatsTools
+import io.agentscope.core.ReActAgent
+import io.agentscope.core.model.OpenAIChatModel
+import io.agentscope.core.tool.Toolkit
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.beans.factory.config.ConfigurableBeanFactory
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Scope
+import java.time.LocalDate
 
 /**
  * AI Agent 配置类
@@ -23,12 +22,59 @@ import org.springframework.beans.factory.config.ConfigurableBeanFactory;
  *
  * @author: haotangyuan
  */
-@Slf4j
 @Configuration
-@ConditionalOnProperty(prefix = "short-link.ai", name = "enabled", havingValue = "true")
-public class AgentConfig {
+@ConditionalOnProperty(prefix = "short-link.ai", name = ["enabled"], havingValue = "true")
+class AgentConfig {
 
-    private static final String SYSTEM_PROMPT_TEMPLATE = """
+    @Bean
+    fun analyticsToolkit(statsTools: StatsTools, insightTools: InsightTools): Toolkit {
+        val toolkit = Toolkit()
+        toolkit.registerTool(statsTools)
+        toolkit.registerTool(insightTools)
+        return toolkit
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun analyticsAgent(
+        analyticsToolkit: Toolkit,
+        @Value("\${short-link.ai.api-key}") apiKey: String?,
+        @Value("\${short-link.ai.model-name}") modelName: String,
+        @Value("\${short-link.ai.base-url}") baseUrl: String,
+        @Value("\${short-link.ai.max-iters:10}") maxIters: Int,
+    ): ReActAgent? {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn(
+                "AI API Key 未配置，AI Copilot 功能将不可用。" +
+                    "请在 application.yaml 中配置 short-link.ai.api-key"
+            )
+            return null
+        }
+
+        val systemPrompt = SYSTEM_PROMPT_TEMPLATE.format(LocalDate.now())
+
+        val agent = ReActAgent.builder()
+            .name("ShortLinkAnalyst")
+            .sysPrompt(systemPrompt)
+            .model(
+                OpenAIChatModel.builder()
+                    .apiKey(apiKey)
+                    .modelName(modelName)
+                    .baseUrl(baseUrl)
+                    .build()
+            )
+            .toolkit(analyticsToolkit)
+            .maxIters(maxIters)
+            .build()
+
+        log.debug("AI Copilot Agent 初始化完成，模型: {}, 端点: {}, 最大迭代: {}", modelName, baseUrl, maxIters)
+        return agent
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(AgentConfig::class.java)
+
+        private val SYSTEM_PROMPT_TEMPLATE = """
             你是 ShortLink 智能短链运营分析助手。你的职责是帮助用户分析短链接的运营数据，提供有价值的洞察和建议。
 
             今天是 %s。
@@ -49,46 +95,6 @@ public class AgentConfig {
             5. 如果发现异常数据，主动提醒并给出可能原因和优化建议
             6. 回答使用中文，数据用表格或列表呈现，结论用简洁的文字
             7. 如果用户的问题无法通过现有工具回答（如预测未来趋势），如实说明数据限制
-            """;
-
-    @Bean
-    public Toolkit analyticsToolkit(StatsTools statsTools, InsightTools insightTools) {
-        Toolkit toolkit = new Toolkit();
-        toolkit.registerTool(statsTools);
-        toolkit.registerTool(insightTools);
-        return toolkit;
-    }
-
-    @Bean
-    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    public ReActAgent analyticsAgent(
-            Toolkit analyticsToolkit,
-            @Value("${short-link.ai.api-key}") String apiKey,
-            @Value("${short-link.ai.model-name}") String modelName,
-            @Value("${short-link.ai.base-url}") String baseUrl,
-            @Value("${short-link.ai.max-iters:10}") int maxIters) {
-
-        if (apiKey == null || apiKey.isBlank()) {
-            log.warn("AI API Key 未配置，AI Copilot 功能将不可用。"
-                    + "请在 application.yaml 中配置 short-link.ai.api-key");
-            return null;
-        }
-
-        String systemPrompt = SYSTEM_PROMPT_TEMPLATE.formatted(LocalDate.now());
-
-        ReActAgent agent = ReActAgent.builder()
-                .name("ShortLinkAnalyst")
-                .sysPrompt(systemPrompt)
-                .model(OpenAIChatModel.builder()
-                        .apiKey(apiKey)
-                        .modelName(modelName)
-                        .baseUrl(baseUrl)
-                        .build())
-                .toolkit(analyticsToolkit)
-                .maxIters(maxIters)
-                .build();
-
-        log.debug("AI Copilot Agent 初始化完成，模型: {}, 端点: {}, 最大迭代: {}", modelName, baseUrl, maxIters);
-        return agent;
+            """.trimIndent() + "\n"
     }
 }

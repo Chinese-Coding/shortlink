@@ -1,56 +1,61 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.dao.entity.AiSessionDO;
-import dev.haotangyuan.shortlink.dao.mapper.AiMessageMapper;
-import dev.haotangyuan.shortlink.dao.mapper.AiSessionMapper;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.dao.entity.AiSessionDO
+import dev.haotangyuan.shortlink.dao.mapper.AiMessageMapper
+import dev.haotangyuan.shortlink.dao.mapper.AiSessionMapper
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
+import dev.haotangyuan.shortlink.testsupport.MybatisPlusTestSupport
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.mockito.junit.jupiter.MockitoExtension
+import org.springframework.test.util.ReflectionTestUtils
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-@ExtendWith(MockitoExtension.class)
+@ExtendWith(MockitoExtension::class)
 class AiSessionServiceImplTest {
 
-    @Mock
-    private AiSessionMapper aiSessionMapper;
-    @Mock
-    private AiMessageMapper aiMessageMapper;
+    init {
+        MybatisPlusTestSupport.initTableInfo()
+    }
 
-    private AiSessionServiceImpl service;
+    @Mock
+    private lateinit var aiSessionMapper: AiSessionMapper
+
+    @Mock
+    private lateinit var aiMessageMapper: AiMessageMapper
+
+    private lateinit var service: AiSessionServiceImpl
 
     @BeforeEach
-    void setUp() {
-        service = new AiSessionServiceImpl(aiMessageMapper);
-        ReflectionTestUtils.setField(service, "baseMapper", aiSessionMapper);
-        UserContext.setUsername("alice");
+    fun setUp() {
+        service = AiSessionServiceImpl(aiMessageMapper)
+        ReflectionTestUtils.setField(service, "baseMapper", aiSessionMapper)
+        UserContext.setUsername("alice")
     }
 
     @AfterEach
-    void tearDown() {
-        UserContext.removeUser();
+    fun tearDown() {
+        UserContext.removeUser()
     }
 
     @Test
-    void rejectsExistingSessionOwnedByAnotherUser() {
-        AiSessionDO existingSession = AiSessionDO.builder()
-                .sessionId("shared-session")
-                .username("bob")
-                .build();
-        when(aiSessionMapper.selectOne(any())).thenReturn(existingSession);
+    fun rejectsExistingSessionOwnedByAnotherUser() {
+        val existingSession = AiSessionDO.builder()
+            .sessionId("shared-session")
+            .username("bob")
+            .build()
+        `when`(aiSessionMapper.selectOne(any())).thenReturn(existingSession)
 
-        assertThrows(ClientException.class, () -> service.getOrCreateSession("shared-session"));
+        assertThrows(ClientException::class.java) { service.getOrCreateSession("shared-session") }
 
-        verify(aiSessionMapper, never()).insert(any(AiSessionDO.class));
+        verify(aiSessionMapper, never()).insert(any(AiSessionDO::class.java))
     }
 }

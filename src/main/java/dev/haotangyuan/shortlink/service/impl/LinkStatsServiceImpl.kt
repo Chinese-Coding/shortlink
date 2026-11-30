@@ -1,25 +1,40 @@
-package dev.haotangyuan.shortlink.service.impl;
+package dev.haotangyuan.shortlink.service.impl
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateField;
-import cn.hutool.core.date.DateUtil;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier;
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException;
-import dev.haotangyuan.shortlink.dao.entity.*;
-import dev.haotangyuan.shortlink.dao.mapper.*;
-import dev.haotangyuan.shortlink.dto.req.GroupStatsAccessRecordReqDTO;
-import dev.haotangyuan.shortlink.dto.req.GroupStatsReqDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkStatsAccessRecordReqDTO;
-import dev.haotangyuan.shortlink.dto.req.LinkStatsReqDTO;
-import dev.haotangyuan.shortlink.vo.*;
-import dev.haotangyuan.shortlink.service.LinkStatsService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
-import java.util.*;
+import cn.hutool.core.bean.BeanUtil
+import cn.hutool.core.collection.CollUtil
+import cn.hutool.core.date.DateField
+import cn.hutool.core.date.DateUtil
+import com.baomidou.mybatisplus.core.metadata.IPage
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page
+import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
+import dev.haotangyuan.shortlink.common.convention.exception.ClientException
+import dev.haotangyuan.shortlink.dao.entity.LinkAccessLogsDO
+import dev.haotangyuan.shortlink.dao.entity.LinkAccessStatsDO
+import dev.haotangyuan.shortlink.dao.mapper.LinkAccessLogsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkAccessStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkBrowserStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkDeviceStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkLocaleStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkNetworkStatsMapper
+import dev.haotangyuan.shortlink.dao.mapper.LinkOsStatsMapper
+import dev.haotangyuan.shortlink.dto.req.GroupStatsAccessRecordReqDTO
+import dev.haotangyuan.shortlink.dto.req.GroupStatsReqDTO
+import dev.haotangyuan.shortlink.dto.req.LinkStatsAccessRecordReqDTO
+import dev.haotangyuan.shortlink.dto.req.LinkStatsReqDTO
+import dev.haotangyuan.shortlink.service.LinkStatsService
+import dev.haotangyuan.shortlink.vo.LinkStatsAccessDailyVO
+import dev.haotangyuan.shortlink.vo.LinkStatsAccessRecordVO
+import dev.haotangyuan.shortlink.vo.LinkStatsBrowserVO
+import dev.haotangyuan.shortlink.vo.LinkStatsDeviceVO
+import dev.haotangyuan.shortlink.vo.LinkStatsLocaleCNVO
+import dev.haotangyuan.shortlink.vo.LinkStatsNetworkVO
+import dev.haotangyuan.shortlink.vo.LinkStatsOsVO
+import dev.haotangyuan.shortlink.vo.LinkStatsTopIpVO
+import dev.haotangyuan.shortlink.vo.LinkStatsUvVO
+import dev.haotangyuan.shortlink.vo.LinkStatsVO
+import org.springframework.stereotype.Service
+import java.util.Collections
+import java.util.stream.Collectors
 
 /**
  * 访问统计接口实现层
@@ -27,430 +42,396 @@ import java.util.*;
  * @author: haotangyuan
  */
 @Service
-@RequiredArgsConstructor
-public class LinkStatsServiceImpl implements LinkStatsService {
+class LinkStatsServiceImpl(
+    private val groupOwnershipService: GroupOwnershipVerifier,
+    private val linkAccessStatsMapper: LinkAccessStatsMapper,
+    private val linkLocaleStatsMapper: LinkLocaleStatsMapper,
+    private val linkAccessLogsMapper: LinkAccessLogsMapper,
+    private val linkBrowserStatsMapper: LinkBrowserStatsMapper,
+    private val linkOsStatsMapper: LinkOsStatsMapper,
+    private val linkDeviceStatsMapper: LinkDeviceStatsMapper,
+    private val linkNetworkStatsMapper: LinkNetworkStatsMapper,
+) : LinkStatsService {
 
-    private final GroupOwnershipVerifier groupOwnershipService;
-    private final LinkAccessStatsMapper linkAccessStatsMapper;
-    private final LinkLocaleStatsMapper linkLocaleStatsMapper;
-    private final LinkAccessLogsMapper linkAccessLogsMapper;
-    private final LinkBrowserStatsMapper linkBrowserStatsMapper;
-    private final LinkOsStatsMapper linkOsStatsMapper;
-    private final LinkDeviceStatsMapper linkDeviceStatsMapper;
-    private final LinkNetworkStatsMapper linkNetworkStatsMapper;
-
-    @Override
-    public LinkStatsVO oneShortLinkStats(LinkStatsReqDTO linkStatsReqDTO) {
-        linkStatsReqDTO.setEndDate(
-                normalizeAndValidateEndDate(linkStatsReqDTO.getStartDate(), linkStatsReqDTO.getEndDate())
-        );
-        if (linkStatsReqDTO.getEnableStatus() == null) {
-            linkStatsReqDTO.setEnableStatus(0);
+    override fun oneShortLinkStats(linkStatsReqDTO: LinkStatsReqDTO): LinkStatsVO {
+        linkStatsReqDTO.endDate =
+            normalizeAndValidateEndDate(linkStatsReqDTO.startDate, linkStatsReqDTO.endDate)
+        if (linkStatsReqDTO.enableStatus == null) {
+            linkStatsReqDTO.enableStatus = 0
         }
-        groupOwnershipService.assertOwnedByCurrentUser(linkStatsReqDTO.getGid());
-        var statsResult = linkAccessStatsMapper.listStatsByShortLink(linkStatsReqDTO);
-        final List<LinkAccessStatsDO> listStatsByShortLink = CollUtil.isEmpty(statsResult) ? Collections.emptyList() : statsResult;
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(linkStatsReqDTO.gid))
+        val statsResult = linkAccessStatsMapper.listStatsByShortLink(linkStatsReqDTO)
+        val listStatsByShortLink: List<LinkAccessStatsDO> =
+            if (CollUtil.isEmpty(statsResult)) Collections.emptyList() else statsResult
         // 基础访问数据（从访问日志表汇总，不依赖 stats 聚合表）
-        var pvUvUidStatsByShortLink = linkAccessLogsMapper.findPvUvUidStatsByShortLink(linkStatsReqDTO);
-        if (pvUvUidStatsByShortLink == null) {
-            pvUvUidStatsByShortLink = new LinkAccessStatsDO();
-        }
+        val pvUvUidStatsByShortLink =
+            linkAccessLogsMapper.findPvUvUidStatsByShortLink(linkStatsReqDTO) ?: LinkAccessStatsDO()
         // 基础访问详情
-        List<LinkStatsAccessDailyVO> daily = buildDailyStats(
-                linkStatsReqDTO.getStartDate(), linkStatsReqDTO.getEndDate(), listStatsByShortLink);
+        val daily = buildDailyStats(
+            linkStatsReqDTO.startDate, linkStatsReqDTO.endDate, listStatsByShortLink
+        )
         // 地区访问详情
-        List<LinkStatsLocaleCNVO> localeCnStats = new ArrayList<>();
-        List<LinkLocaleStatsDO> listedLocaleByShortLink = linkLocaleStatsMapper.listLocaleByShortLink(linkStatsReqDTO);
-        int localeCnSum = listedLocaleByShortLink.stream()
-                .mapToInt(LinkLocaleStatsDO::getCnt)
-                .sum();
-        listedLocaleByShortLink.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), localeCnSum);
-            LinkStatsLocaleCNVO localeCNRespDTO = LinkStatsLocaleCNVO.builder()
-                    .cnt(each.getCnt())
-                    .locale(each.getProvince())
-                    .ratio(actualRatio)
-                    .build();
-            localeCnStats.add(localeCNRespDTO);
-        });
+        val localeCnStats = ArrayList<LinkStatsLocaleCNVO>()
+        val listedLocaleByShortLink = linkLocaleStatsMapper.listLocaleByShortLink(linkStatsReqDTO)
+        val localeCnSum = listedLocaleByShortLink.sumOf { it.cnt ?: 0 }
+        listedLocaleByShortLink.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
+            val localeCNRespDTO = LinkStatsLocaleCNVO.builder()
+                .cnt(each.cnt)
+                .locale(each.province)
+                .ratio(actualRatio)
+                .build()
+            localeCnStats.add(localeCNRespDTO)
+        }
         // 小时访问详情
-        List<Integer> hourStats = new ArrayList<>();
-        List<LinkAccessStatsDO> listHourStatsByShortLink = linkAccessStatsMapper.listHourStatsByShortLink(linkStatsReqDTO);
-        for (int i = 0; i < 24; i++) {
-            int h = i;
-            int hourCnt = listHourStatsByShortLink.stream()
-                    .filter(each -> Objects.equals(each.getHour(), h))
-                    .findFirst()
-                    .map(LinkAccessStatsDO::getPv)
-                    .orElse(0);
-            hourStats.add(hourCnt);
+        val hourStats = ArrayList<Int>()
+        val listHourStatsByShortLink = linkAccessStatsMapper.listHourStatsByShortLink(linkStatsReqDTO)
+        for (h in 0 until 24) {
+            val hourCnt = listHourStatsByShortLink.firstOrNull { each -> each.hour == h }?.pv ?: 0
+            hourStats.add(hourCnt)
         }
         // 高频访问IP详情
-        List<LinkStatsTopIpVO> topIpStats = new ArrayList<>();
-        List<HashMap<String, Object>> listTopIpByShortLink = linkAccessLogsMapper.listTopIpByShortLink(linkStatsReqDTO);
-        listTopIpByShortLink.forEach(each -> {
-            LinkStatsTopIpVO statsTopIpRespDTO = LinkStatsTopIpVO.builder()
-                    .ip(each.get("ip").toString())
-                    .cnt(Integer.parseInt(each.get("count").toString()))
-                    .build();
-            topIpStats.add(statsTopIpRespDTO);
-        });
+        val topIpStats = ArrayList<LinkStatsTopIpVO>()
+        val listTopIpByShortLink = linkAccessLogsMapper.listTopIpByShortLink(linkStatsReqDTO)
+        listTopIpByShortLink.forEach { each ->
+            val statsTopIpRespDTO = LinkStatsTopIpVO.builder()
+                .ip(each["ip"]?.toString())
+                .cnt(Integer.parseInt(each["count"].toString()))
+                .build()
+            topIpStats.add(statsTopIpRespDTO)
+        }
         // 一周访问详情
-        List<Integer> weekdayStats = new ArrayList<>();
-        List<LinkAccessStatsDO> listWeekdayStatsByShortLink = linkAccessStatsMapper.listWeekdayStatsByShortLink(linkStatsReqDTO);
-        for (int i = 1; i < 8; i++) {
-            int wd = i;
-            int weekdayCnt = listWeekdayStatsByShortLink.stream()
-                    .filter(each -> Objects.equals(each.getWeekday(), wd))
-                    .findFirst()
-                    .map(LinkAccessStatsDO::getPv)
-                    .orElse(0);
-            weekdayStats.add(weekdayCnt);
+        val weekdayStats = ArrayList<Int>()
+        val listWeekdayStatsByShortLink = linkAccessStatsMapper.listWeekdayStatsByShortLink(linkStatsReqDTO)
+        for (wd in 1 until 8) {
+            val weekdayCnt = listWeekdayStatsByShortLink.firstOrNull { each -> each.weekday == wd }?.pv ?: 0
+            weekdayStats.add(weekdayCnt)
         }
         // 浏览器访问详情
-        List<LinkStatsBrowserVO> browserStats = new ArrayList<>();
-        List<HashMap<String, Object>> listBrowserStatsByShortLink = linkBrowserStatsMapper.listBrowserStatsByShortLink(linkStatsReqDTO);
-        int browserSum = listBrowserStatsByShortLink.stream()
-                .mapToInt(each -> Integer.parseInt(each.get("count").toString()))
-                .sum();
-        listBrowserStatsByShortLink.forEach(each -> {
-            int cnt = Integer.parseInt(each.get("count").toString());
-            double actualRatio = calculateRatio(cnt, browserSum);
-            LinkStatsBrowserVO browserRespDTO = LinkStatsBrowserVO.builder()
-                    .cnt(cnt)
-                    .browser(each.get("browser").toString())
-                    .ratio(actualRatio)
-                    .build();
-            browserStats.add(browserRespDTO);
-        });
+        val browserStats = ArrayList<LinkStatsBrowserVO>()
+        val listBrowserStatsByShortLink = linkBrowserStatsMapper.listBrowserStatsByShortLink(linkStatsReqDTO)
+        val browserSum = listBrowserStatsByShortLink.sumOf { each -> Integer.parseInt(each["count"].toString()) }
+        listBrowserStatsByShortLink.forEach { each ->
+            val cnt = Integer.parseInt(each["count"].toString())
+            val actualRatio = calculateRatio(cnt, browserSum)
+            val browserRespDTO = LinkStatsBrowserVO.builder()
+                .cnt(cnt)
+                .browser(each["browser"]?.toString())
+                .ratio(actualRatio)
+                .build()
+            browserStats.add(browserRespDTO)
+        }
         // 操作系统访问详情
-        List<LinkStatsOsVO> osStats = new ArrayList<>();
-        List<HashMap<String, Object>> listOsStatsByShortLink = linkOsStatsMapper.listOsStatsByShortLink(linkStatsReqDTO);
-        int osSum = listOsStatsByShortLink.stream()
-                .mapToInt(each -> Integer.parseInt(each.get("count").toString()))
-                .sum();
-        listOsStatsByShortLink.forEach(each -> {
-            int cnt = Integer.parseInt(each.get("count").toString());
-            double actualRatio = calculateRatio(cnt, osSum);
-            LinkStatsOsVO osRespDTO = LinkStatsOsVO.builder()
-                    .cnt(cnt)
-                    .os(each.get("os").toString())
-                    .ratio(actualRatio)
-                    .build();
-            osStats.add(osRespDTO);
-        });
+        val osStats = ArrayList<LinkStatsOsVO>()
+        val listOsStatsByShortLink = linkOsStatsMapper.listOsStatsByShortLink(linkStatsReqDTO)
+        val osSum = listOsStatsByShortLink.sumOf { each -> Integer.parseInt(each["count"].toString()) }
+        listOsStatsByShortLink.forEach { each ->
+            val cnt = Integer.parseInt(each["count"].toString())
+            val actualRatio = calculateRatio(cnt, osSum)
+            val osRespDTO = LinkStatsOsVO.builder()
+                .cnt(cnt)
+                .os(each["os"]?.toString())
+                .ratio(actualRatio)
+                .build()
+            osStats.add(osRespDTO)
+        }
         // 访客访问类型详情
-        List<LinkStatsUvVO> uvTypeStats = new ArrayList<>();
-        HashMap<String, Object> findUvTypeByShortLink = linkAccessLogsMapper.findUvTypeCntByShortLink(linkStatsReqDTO);
-        int oldUserCnt = Integer.parseInt(
-                Optional.ofNullable(findUvTypeByShortLink)
-                        .map(each -> each.get("oldUserCnt"))
-                        .map(Object::toString)
-                        .orElse("0")
-        );
-        int newUserCnt = Integer.parseInt(
-                Optional.ofNullable(findUvTypeByShortLink)
-                        .map(each -> each.get("newUserCnt"))
-                        .map(Object::toString)
-                        .orElse("0")
-        );
-        int uvSum = oldUserCnt + newUserCnt;
-        double actualOldRatio = calculateRatio(oldUserCnt, uvSum);
-        double actualNewRatio = calculateRatio(newUserCnt, uvSum);
-        LinkStatsUvVO newUvRespDTO = LinkStatsUvVO.builder()
-                .uvType("newUser")
-                .cnt(newUserCnt)
-                .ratio(actualNewRatio)
-                .build();
-        uvTypeStats.add(newUvRespDTO);
-        LinkStatsUvVO oldUvRespDTO = LinkStatsUvVO.builder()
-                .uvType("oldUser")
-                .cnt(oldUserCnt)
-                .ratio(actualOldRatio)
-                .build();
-        uvTypeStats.add(oldUvRespDTO);
+        val uvTypeStats = ArrayList<LinkStatsUvVO>()
+        val findUvTypeByShortLink = linkAccessLogsMapper.findUvTypeCntByShortLink(linkStatsReqDTO)
+        val oldUserCnt = Integer.parseInt(findUvTypeByShortLink?.get("oldUserCnt")?.toString() ?: "0")
+        val newUserCnt = Integer.parseInt(findUvTypeByShortLink?.get("newUserCnt")?.toString() ?: "0")
+        val uvSum = oldUserCnt + newUserCnt
+        val actualOldRatio = calculateRatio(oldUserCnt, uvSum)
+        val actualNewRatio = calculateRatio(newUserCnt, uvSum)
+        val newUvRespDTO = LinkStatsUvVO.builder()
+            .uvType("newUser")
+            .cnt(newUserCnt)
+            .ratio(actualNewRatio)
+            .build()
+        uvTypeStats.add(newUvRespDTO)
+        val oldUvRespDTO = LinkStatsUvVO.builder()
+            .uvType("oldUser")
+            .cnt(oldUserCnt)
+            .ratio(actualOldRatio)
+            .build()
+        uvTypeStats.add(oldUvRespDTO)
         // 访问设备类型详情
-        List<LinkStatsDeviceVO> deviceStats = new ArrayList<>();
-        List<LinkDeviceStatsDO> listDeviceStatsByShortLink = linkDeviceStatsMapper.listDeviceStatsByShortLink(linkStatsReqDTO);
-        int deviceSum = listDeviceStatsByShortLink.stream()
-                .mapToInt(LinkDeviceStatsDO::getCnt)
-                .sum();
-        listDeviceStatsByShortLink.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), deviceSum);
-            LinkStatsDeviceVO deviceRespDTO = LinkStatsDeviceVO.builder()
-                    .cnt(each.getCnt())
-                    .device(each.getDevice())
-                    .ratio(actualRatio)
-                    .build();
-            deviceStats.add(deviceRespDTO);
-        });
-        // 访问网络类型详情
-        List<LinkStatsNetworkVO> networkStats = new ArrayList<>();
-        List<LinkNetworkStatsDO> listNetworkStatsByShortLink = linkNetworkStatsMapper.listNetworkStatsByShortLink(linkStatsReqDTO);
-        int networkSum = listNetworkStatsByShortLink.stream()
-                .mapToInt(LinkNetworkStatsDO::getCnt)
-                .sum();
-        listNetworkStatsByShortLink.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), networkSum);
-            LinkStatsNetworkVO networkRespDTO = LinkStatsNetworkVO.builder()
-                    .cnt(each.getCnt())
-                    .network(each.getNetwork())
-                    .ratio(actualRatio)
-                    .build();
-            networkStats.add(networkRespDTO);
-        });
-        return LinkStatsVO.builder()
-                .pv(Optional.ofNullable(pvUvUidStatsByShortLink.getPv()).orElse(0))
-                .uv(Optional.ofNullable(pvUvUidStatsByShortLink.getUv()).orElse(0))
-                .uip(Optional.ofNullable(pvUvUidStatsByShortLink.getUip()).orElse(0))
-                .daily(daily)
-                .localeCnStats(localeCnStats)
-                .hourStats(hourStats)
-                .topIpStats(topIpStats)
-                .weekdayStats(weekdayStats)
-                .browserStats(browserStats)
-                .osStats(osStats)
-                .uvTypeStats(uvTypeStats)
-                .deviceStats(deviceStats)
-                .networkStats(networkStats)
-                .build();
-    }
-
-    @Override
-    public IPage<LinkStatsAccessRecordVO> shortLinkStatsAccessRecord(LinkStatsAccessRecordReqDTO linkStatsAccessRecordReqDTO) {
-        groupOwnershipService.assertOwnedByCurrentUser(linkStatsAccessRecordReqDTO.getGid());
-        linkStatsAccessRecordReqDTO.setEndDate(normalizeAndValidateEndDate(
-                linkStatsAccessRecordReqDTO.getStartDate(), linkStatsAccessRecordReqDTO.getEndDate()));
-        if (linkStatsAccessRecordReqDTO.getEnableStatus() == null) {
-            linkStatsAccessRecordReqDTO.setEnableStatus(0);
+        val deviceStats = ArrayList<LinkStatsDeviceVO>()
+        val listDeviceStatsByShortLink = linkDeviceStatsMapper.listDeviceStatsByShortLink(linkStatsReqDTO)
+        val deviceSum = listDeviceStatsByShortLink.sumOf { it.cnt ?: 0 }
+        listDeviceStatsByShortLink.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
+            val deviceRespDTO = LinkStatsDeviceVO.builder()
+                .cnt(each.cnt)
+                .device(each.device)
+                .ratio(actualRatio)
+                .build()
+            deviceStats.add(deviceRespDTO)
         }
-        Page<LinkAccessLogsDO> page = new Page<>(linkStatsAccessRecordReqDTO.getCurrent(), linkStatsAccessRecordReqDTO.getSize());
-        IPage<LinkAccessLogsDO> linkAccessLogsDOIPage = linkAccessLogsMapper.selectLinkPage(page, linkStatsAccessRecordReqDTO);
-        return linkAccessLogsDOIPage.convert(each -> {
-            LinkStatsAccessRecordVO linkStatsAccessRecordRespDTO = BeanUtil.toBean(each, LinkStatsAccessRecordVO.class);
-            linkStatsAccessRecordRespDTO.setUvType(Boolean.TRUE.equals(each.getFirstFlag()) ? "新访客" : "老访客");
-            return linkStatsAccessRecordRespDTO;
-        });
+        // 访问网络类型详情
+        val networkStats = ArrayList<LinkStatsNetworkVO>()
+        val listNetworkStatsByShortLink = linkNetworkStatsMapper.listNetworkStatsByShortLink(linkStatsReqDTO)
+        val networkSum = listNetworkStatsByShortLink.sumOf { it.cnt ?: 0 }
+        listNetworkStatsByShortLink.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
+            val networkRespDTO = LinkStatsNetworkVO.builder()
+                .cnt(each.cnt)
+                .network(each.network)
+                .ratio(actualRatio)
+                .build()
+            networkStats.add(networkRespDTO)
+        }
+        return LinkStatsVO.builder()
+            .pv(pvUvUidStatsByShortLink.pv ?: 0)
+            .uv(pvUvUidStatsByShortLink.uv ?: 0)
+            .uip(pvUvUidStatsByShortLink.uip ?: 0)
+            .daily(daily)
+            .localeCnStats(localeCnStats)
+            .hourStats(hourStats)
+            .topIpStats(topIpStats)
+            .weekdayStats(weekdayStats)
+            .browserStats(browserStats)
+            .osStats(osStats)
+            .uvTypeStats(uvTypeStats)
+            .deviceStats(deviceStats)
+            .networkStats(networkStats)
+            .build()
     }
 
-    @Override
-    public LinkStatsVO groupShortLinkStats(GroupStatsReqDTO groupStatsReqDTO) {
-        groupStatsReqDTO.setEndDate(normalizeAndValidateEndDate(
-                groupStatsReqDTO.getStartDate(), groupStatsReqDTO.getEndDate()));
-        groupOwnershipService.assertOwnedByCurrentUser(groupStatsReqDTO.getGid());
-        List<LinkAccessStatsDO> listStatsByGroup = Optional.ofNullable(linkAccessStatsMapper.listStatsByGroup(groupStatsReqDTO))
-                .orElse(Collections.emptyList());
+    override fun shortLinkStatsAccessRecord(
+        linkStatsAccessRecordReqDTO: LinkStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO> {
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(linkStatsAccessRecordReqDTO.gid))
+        linkStatsAccessRecordReqDTO.endDate = normalizeAndValidateEndDate(
+            linkStatsAccessRecordReqDTO.startDate, linkStatsAccessRecordReqDTO.endDate
+        )
+        if (linkStatsAccessRecordReqDTO.enableStatus == null) {
+            linkStatsAccessRecordReqDTO.enableStatus = 0
+        }
+        val page = Page<LinkAccessLogsDO>(linkStatsAccessRecordReqDTO.current, linkStatsAccessRecordReqDTO.size)
+        val linkAccessLogsDOIPage = linkAccessLogsMapper.selectLinkPage(page, linkStatsAccessRecordReqDTO)
+        return linkAccessLogsDOIPage.convert { each ->
+            val linkStatsAccessRecordRespDTO = BeanUtil.toBean(each, LinkStatsAccessRecordVO::class.java)
+            linkStatsAccessRecordRespDTO.uvType = if (each.firstFlag == true) "新访客" else "老访客"
+            linkStatsAccessRecordRespDTO
+        }
+    }
 
-        LinkAccessStatsDO aggregateStats = Optional.ofNullable(
-                linkAccessLogsMapper.findPvUvUidStatsByGroup(groupStatsReqDTO)
-        ).orElseGet(LinkAccessStatsDO::new);
-        int totalPv = Optional.ofNullable(aggregateStats.getPv()).orElse(0);
-        int totalUv = Optional.ofNullable(aggregateStats.getUv()).orElse(0);
-        int totalUip = Optional.ofNullable(aggregateStats.getUip()).orElse(0);
+    override fun groupShortLinkStats(groupStatsReqDTO: GroupStatsReqDTO): LinkStatsVO {
+        groupStatsReqDTO.endDate = normalizeAndValidateEndDate(
+            groupStatsReqDTO.startDate, groupStatsReqDTO.endDate
+        )
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(groupStatsReqDTO.gid))
+        val listStatsByGroup: List<LinkAccessStatsDO> =
+            linkAccessStatsMapper.listStatsByGroup(groupStatsReqDTO) ?: Collections.emptyList()
 
-        List<LinkStatsAccessDailyVO> daily = buildDailyStats(
-                groupStatsReqDTO.getStartDate(), groupStatsReqDTO.getEndDate(), listStatsByGroup);
+        val aggregateStats = linkAccessLogsMapper.findPvUvUidStatsByGroup(groupStatsReqDTO) ?: LinkAccessStatsDO()
+        val totalPv = aggregateStats.pv ?: 0
+        val totalUv = aggregateStats.uv ?: 0
+        val totalUip = aggregateStats.uip ?: 0
+
+        val daily = buildDailyStats(
+            groupStatsReqDTO.startDate, groupStatsReqDTO.endDate, listStatsByGroup
+        )
         // 地区访问详情（仅国内）
-        List<LinkStatsLocaleCNVO> localeCnStats = new ArrayList<>();
-        List<LinkLocaleStatsDO> listedLocaleByGroup = linkLocaleStatsMapper.listLocaleByGroup(groupStatsReqDTO);
-        int localeCnSum = listedLocaleByGroup.stream()
-                .mapToInt(LinkLocaleStatsDO::getCnt)
-                .sum();
-        listedLocaleByGroup.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), localeCnSum);
-            LinkStatsLocaleCNVO localeCNRespDTO = LinkStatsLocaleCNVO.builder()
-                    .cnt(each.getCnt())
-                    .locale(each.getProvince())
-                    .ratio(actualRatio)
-                    .build();
-            localeCnStats.add(localeCNRespDTO);
-        });
+        val localeCnStats = ArrayList<LinkStatsLocaleCNVO>()
+        val listedLocaleByGroup = linkLocaleStatsMapper.listLocaleByGroup(groupStatsReqDTO)
+        val localeCnSum = listedLocaleByGroup.sumOf { it.cnt ?: 0 }
+        listedLocaleByGroup.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
+            val localeCNRespDTO = LinkStatsLocaleCNVO.builder()
+                .cnt(each.cnt)
+                .locale(each.province)
+                .ratio(actualRatio)
+                .build()
+            localeCnStats.add(localeCNRespDTO)
+        }
         // 小时访问详情
-        List<Integer> hourStats = new ArrayList<>();
-        List<LinkAccessStatsDO> listHourStatsByGroup = CollUtil.isNotEmpty(listStatsByGroup)
-                ? linkAccessStatsMapper.listHourStatsByGroup(groupStatsReqDTO)
-                : new ArrayList<>();
-        for (int i = 0; i < 24; i++) {
-            int h = i;
-            int hourCnt = listHourStatsByGroup.stream()
-                    .filter(each -> Objects.equals(each.getHour(), h))
-                    .findFirst()
-                    .map(LinkAccessStatsDO::getPv)
-                    .orElse(0);
-            hourStats.add(hourCnt);
+        val hourStats = ArrayList<Int>()
+        val listHourStatsByGroup: List<LinkAccessStatsDO> =
+            if (CollUtil.isNotEmpty(listStatsByGroup)) linkAccessStatsMapper.listHourStatsByGroup(groupStatsReqDTO)
+            else ArrayList()
+        for (h in 0 until 24) {
+            val hourCnt = listHourStatsByGroup.firstOrNull { each -> each.hour == h }?.pv ?: 0
+            hourStats.add(hourCnt)
         }
         // 高频访问IP详情
-        List<LinkStatsTopIpVO> topIpStats = new ArrayList<>();
-        List<HashMap<String, Object>> listTopIpByGroup = linkAccessLogsMapper.listTopIpByGroup(groupStatsReqDTO);
-        listTopIpByGroup.forEach(each -> {
-            LinkStatsTopIpVO statsTopIpRespDTO = LinkStatsTopIpVO.builder()
-                    .ip(each.get("ip").toString())
-                    .cnt(Integer.parseInt(each.get("count").toString()))
-                    .build();
-            topIpStats.add(statsTopIpRespDTO);
-        });
+        val topIpStats = ArrayList<LinkStatsTopIpVO>()
+        val listTopIpByGroup = linkAccessLogsMapper.listTopIpByGroup(groupStatsReqDTO)
+        listTopIpByGroup.forEach { each ->
+            val statsTopIpRespDTO = LinkStatsTopIpVO.builder()
+                .ip(each["ip"]?.toString())
+                .cnt(Integer.parseInt(each["count"].toString()))
+                .build()
+            topIpStats.add(statsTopIpRespDTO)
+        }
         // 一周访问详情
-        List<Integer> weekdayStats = new ArrayList<>();
-        List<LinkAccessStatsDO> listWeekdayStatsByGroup = CollUtil.isNotEmpty(listStatsByGroup)
-                ? linkAccessStatsMapper.listWeekdayStatsByGroup(groupStatsReqDTO)
-                : new ArrayList<>();
-        for (int i = 1; i < 8; i++) {
-            int wd = i;
-            int weekdayCnt = listWeekdayStatsByGroup.stream()
-                    .filter(each -> Objects.equals(each.getWeekday(), wd))
-                    .findFirst()
-                    .map(LinkAccessStatsDO::getPv)
-                    .orElse(0);
-            weekdayStats.add(weekdayCnt);
+        val weekdayStats = ArrayList<Int>()
+        val listWeekdayStatsByGroup: List<LinkAccessStatsDO> =
+            if (CollUtil.isNotEmpty(listStatsByGroup)) linkAccessStatsMapper.listWeekdayStatsByGroup(groupStatsReqDTO)
+            else ArrayList()
+        for (wd in 1 until 8) {
+            val weekdayCnt = listWeekdayStatsByGroup.firstOrNull { each -> each.weekday == wd }?.pv ?: 0
+            weekdayStats.add(weekdayCnt)
         }
         // 浏览器访问详情
-        List<LinkStatsBrowserVO> browserStats = new ArrayList<>();
-        List<HashMap<String, Object>> listBrowserStatsByGroup = linkBrowserStatsMapper.listBrowserStatsByGroup(groupStatsReqDTO);
-        int browserSum = listBrowserStatsByGroup.stream()
-                .mapToInt(each -> Integer.parseInt(each.get("count").toString()))
-                .sum();
-        listBrowserStatsByGroup.forEach(each -> {
-            int cnt = Integer.parseInt(each.get("count").toString());
-            double actualRatio = calculateRatio(cnt, browserSum);
-            LinkStatsBrowserVO browserRespDTO = LinkStatsBrowserVO.builder()
-                    .cnt(cnt)
-                    .browser(each.get("browser").toString())
-                    .ratio(actualRatio)
-                    .build();
-            browserStats.add(browserRespDTO);
-        });
+        val browserStats = ArrayList<LinkStatsBrowserVO>()
+        val listBrowserStatsByGroup = linkBrowserStatsMapper.listBrowserStatsByGroup(groupStatsReqDTO)
+        val browserSum = listBrowserStatsByGroup.sumOf { each -> Integer.parseInt(each["count"].toString()) }
+        listBrowserStatsByGroup.forEach { each ->
+            val cnt = Integer.parseInt(each["count"].toString())
+            val actualRatio = calculateRatio(cnt, browserSum)
+            val browserRespDTO = LinkStatsBrowserVO.builder()
+                .cnt(cnt)
+                .browser(each["browser"]?.toString())
+                .ratio(actualRatio)
+                .build()
+            browserStats.add(browserRespDTO)
+        }
         // 操作系统访问详情
-        List<LinkStatsOsVO> osStats = new ArrayList<>();
-        List<HashMap<String, Object>> listOsStatsByGroup = linkOsStatsMapper.listOsStatsByGroup(groupStatsReqDTO);
-        int osSum = listOsStatsByGroup.stream()
-                .mapToInt(each -> Integer.parseInt(each.get("count").toString()))
-                .sum();
-        listOsStatsByGroup.forEach(each -> {
-            int cnt = Integer.parseInt(each.get("count").toString());
-            double actualRatio = calculateRatio(cnt, osSum);
-            LinkStatsOsVO osRespDTO = LinkStatsOsVO.builder()
-                    .cnt(cnt)
-                    .os(each.get("os").toString())
-                    .ratio(actualRatio)
-                    .build();
-            osStats.add(osRespDTO);
-        });
+        val osStats = ArrayList<LinkStatsOsVO>()
+        val listOsStatsByGroup = linkOsStatsMapper.listOsStatsByGroup(groupStatsReqDTO)
+        val osSum = listOsStatsByGroup.sumOf { each -> Integer.parseInt(each["count"].toString()) }
+        listOsStatsByGroup.forEach { each ->
+            val cnt = Integer.parseInt(each["count"].toString())
+            val actualRatio = calculateRatio(cnt, osSum)
+            val osRespDTO = LinkStatsOsVO.builder()
+                .cnt(cnt)
+                .os(each["os"]?.toString())
+                .ratio(actualRatio)
+                .build()
+            osStats.add(osRespDTO)
+        }
         // 访问设备类型详情
-        List<LinkStatsDeviceVO> deviceStats = new ArrayList<>();
-        List<LinkDeviceStatsDO> listDeviceStatsByGroup = linkDeviceStatsMapper.listDeviceStatsByGroup(groupStatsReqDTO);
-        int deviceSum = listDeviceStatsByGroup.stream()
-                .mapToInt(LinkDeviceStatsDO::getCnt)
-                .sum();
-        listDeviceStatsByGroup.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), deviceSum);
-            LinkStatsDeviceVO deviceRespDTO = LinkStatsDeviceVO.builder()
-                    .cnt(each.getCnt())
-                    .device(each.getDevice())
-                    .ratio(actualRatio)
-                    .build();
-            deviceStats.add(deviceRespDTO);
-        });
+        val deviceStats = ArrayList<LinkStatsDeviceVO>()
+        val listDeviceStatsByGroup = linkDeviceStatsMapper.listDeviceStatsByGroup(groupStatsReqDTO)
+        val deviceSum = listDeviceStatsByGroup.sumOf { it.cnt ?: 0 }
+        listDeviceStatsByGroup.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
+            val deviceRespDTO = LinkStatsDeviceVO.builder()
+                .cnt(each.cnt)
+                .device(each.device)
+                .ratio(actualRatio)
+                .build()
+            deviceStats.add(deviceRespDTO)
+        }
         // 访问网络类型详情
-        List<LinkStatsNetworkVO> networkStats = new ArrayList<>();
-        List<LinkNetworkStatsDO> listNetworkStatsByGroup = linkNetworkStatsMapper.listNetworkStatsByGroup(groupStatsReqDTO);
-        int networkSum = listNetworkStatsByGroup.stream()
-                .mapToInt(LinkNetworkStatsDO::getCnt)
-                .sum();
-        listNetworkStatsByGroup.forEach(each -> {
-            double actualRatio = calculateRatio(each.getCnt(), networkSum);
-            LinkStatsNetworkVO networkRespDTO = LinkStatsNetworkVO.builder()
-                    .cnt(each.getCnt())
-                    .network(each.getNetwork())
-                    .ratio(actualRatio)
-                    .build();
-            networkStats.add(networkRespDTO);
-        });
+        val networkStats = ArrayList<LinkStatsNetworkVO>()
+        val listNetworkStatsByGroup = linkNetworkStatsMapper.listNetworkStatsByGroup(groupStatsReqDTO)
+        val networkSum = listNetworkStatsByGroup.sumOf { it.cnt ?: 0 }
+        listNetworkStatsByGroup.forEach { each ->
+            val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
+            val networkRespDTO = LinkStatsNetworkVO.builder()
+                .cnt(each.cnt)
+                .network(each.network)
+                .ratio(actualRatio)
+                .build()
+            networkStats.add(networkRespDTO)
+        }
 
         return LinkStatsVO.builder()
-                .pv(totalPv)
-                .uv(totalUv)
-                .uip(totalUip)
-                .daily(daily)
-                .localeCnStats(localeCnStats)
-                .hourStats(hourStats)
-                .topIpStats(topIpStats)
-                .weekdayStats(weekdayStats)
-                .browserStats(browserStats)
-                .osStats(osStats)
-                .deviceStats(deviceStats)
-                .networkStats(networkStats)
-                .build();
+            .pv(totalPv)
+            .uv(totalUv)
+            .uip(totalUip)
+            .daily(daily)
+            .localeCnStats(localeCnStats)
+            .hourStats(hourStats)
+            .topIpStats(topIpStats)
+            .weekdayStats(weekdayStats)
+            .browserStats(browserStats)
+            .osStats(osStats)
+            .deviceStats(deviceStats)
+            .networkStats(networkStats)
+            .build()
     }
 
-    @Override
-    public IPage<LinkStatsAccessRecordVO> groupShortLinkStatsAccessRecord(GroupStatsAccessRecordReqDTO groupStatsAccessRecordReqDTO) {
-        groupOwnershipService.assertOwnedByCurrentUser(groupStatsAccessRecordReqDTO.getGid());
-        groupStatsAccessRecordReqDTO.setEndDate(normalizeAndValidateEndDate(
-                groupStatsAccessRecordReqDTO.getStartDate(), groupStatsAccessRecordReqDTO.getEndDate()));
-        Page<LinkAccessLogsDO> page = new Page<>(groupStatsAccessRecordReqDTO.getCurrent(), groupStatsAccessRecordReqDTO.getSize());
-        IPage<LinkAccessLogsDO> linkAccessLogsDOIPage = linkAccessLogsMapper.selectGroupPage(page, groupStatsAccessRecordReqDTO);
-        return linkAccessLogsDOIPage.convert(each -> {
-            LinkStatsAccessRecordVO linkStatsAccessRecordRespDTO = BeanUtil.toBean(each, LinkStatsAccessRecordVO.class);
-            linkStatsAccessRecordRespDTO.setUvType(Boolean.TRUE.equals(each.getFirstFlag()) ? "新访客" : "老访客");
-            return linkStatsAccessRecordRespDTO;
-        });
-    }
-
-    private static List<LinkStatsAccessDailyVO> buildDailyStats(
-            String startDate,
-            String endDate,
-            List<LinkAccessStatsDO> stats) {
-        Map<String, LinkAccessStatsDO> statsByDate = stats.stream()
-                .filter(each -> each.getDate() != null)
-                .collect(java.util.stream.Collectors.toMap(
-                        each -> DateUtil.formatDate(each.getDate()),
-                        each -> each,
-                        (first, ignored) -> first
-                ));
-        return DateUtil.rangeToList(
-                        DateUtil.parse(startDate),
-                        DateUtil.parse(endDate),
-                        DateField.DAY_OF_MONTH
-                ).stream()
-                .map(DateUtil::formatDate)
-                .map(date -> {
-                    LinkAccessStatsDO dailyStats = statsByDate.get(date);
-                    return LinkStatsAccessDailyVO.builder()
-                            .date(date)
-                            .pv(dailyStats == null ? 0 : Optional.ofNullable(dailyStats.getPv()).orElse(0))
-                            .uv(dailyStats == null ? 0 : Optional.ofNullable(dailyStats.getUv()).orElse(0))
-                            .uip(dailyStats == null ? 0 : Optional.ofNullable(dailyStats.getUip()).orElse(0))
-                            .build();
-                })
-                .toList();
-    }
-
-    private static String normalizeAndValidateEndDate(String startDate, String endDate) {
-        if (startDate == null || startDate.isBlank() || endDate == null || endDate.isBlank()) {
-            throw new ClientException("统计日期不能为空");
+    override fun groupShortLinkStatsAccessRecord(
+        groupStatsAccessRecordReqDTO: GroupStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO> {
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(groupStatsAccessRecordReqDTO.gid))
+        groupStatsAccessRecordReqDTO.endDate = normalizeAndValidateEndDate(
+            groupStatsAccessRecordReqDTO.startDate, groupStatsAccessRecordReqDTO.endDate
+        )
+        val page = Page<LinkAccessLogsDO>(groupStatsAccessRecordReqDTO.current, groupStatsAccessRecordReqDTO.size)
+        val linkAccessLogsDOIPage = linkAccessLogsMapper.selectGroupPage(page, groupStatsAccessRecordReqDTO)
+        return linkAccessLogsDOIPage.convert { each ->
+            val linkStatsAccessRecordRespDTO = BeanUtil.toBean(each, LinkStatsAccessRecordVO::class.java)
+            linkStatsAccessRecordRespDTO.uvType = if (each.firstFlag == true) "新访客" else "老访客"
+            linkStatsAccessRecordRespDTO
         }
-        String normalizedEndDate = endDate.contains(" ") ? endDate : endDate + " 23:59:59";
+    }
+
+    /** 分组标识缺失时按分组校验器的口径返回客户端错误。 */
+    private fun requireGid(gid: String?): String = gid ?: throw ClientException("分组标识为空")
+
+    private fun buildDailyStats(
+        startDate: String?,
+        endDate: String?,
+        stats: List<LinkAccessStatsDO>,
+    ): MutableList<LinkStatsAccessDailyVO> {
+        val statsByDate = stats.stream()
+            .filter { each -> each.date != null }
+            .collect(
+                Collectors.toMap<LinkAccessStatsDO, String, LinkAccessStatsDO>(
+                    { each -> DateUtil.formatDate(each.date) },
+                    { each -> each },
+                    { first, _ -> first },
+                ),
+            )
+        return DateUtil.rangeToList(
+            parseDate(startDate),
+            parseDate(endDate),
+            DateField.DAY_OF_MONTH
+        ).stream()
+            .map { each -> DateUtil.formatDate(each) }
+            .map { date ->
+                val dailyStats = statsByDate[date]
+                LinkStatsAccessDailyVO.builder()
+                    .date(date)
+                    .pv(dailyStats?.pv ?: 0)
+                    .uv(dailyStats?.uv ?: 0)
+                    .uip(dailyStats?.uip ?: 0)
+                    .build()
+            }
+            .toList()
+    }
+
+    /**
+     * 显式选择 hutool 的 parse(CharSequence)。
+     * Kotlin 传入 String 时会优先匹配 parse(String, String...)，patterns 为空导致解析失败，
+     * 而 Java 调用会选 parse(CharSequence)。
+     */
+    private fun parseDate(date: String?) = DateUtil.parse(date as CharSequence?)
+
+    private fun normalizeAndValidateEndDate(startDate: String?, endDate: String?): String {
+        if (startDate == null || isJavaBlank(startDate) || endDate == null || isJavaBlank(endDate)) {
+            throw ClientException("统计日期不能为空")
+        }
+        val normalizedEndDate = if (endDate.contains(" ")) endDate else "$endDate 23:59:59"
         try {
-            Date start = DateUtil.parse(startDate);
-            Date end = DateUtil.parse(normalizedEndDate);
+            val start = parseDate(startDate)
+            val end = parseDate(normalizedEndDate)
             if (start.after(end)) {
-                throw new ClientException("开始日期不能晚于结束日期");
+                throw ClientException("开始日期不能晚于结束日期")
             }
             if (DateUtil.betweenDay(start, end, true) > 366) {
-                throw new ClientException("单次最多查询 366 天统计数据");
+                throw ClientException("单次最多查询 366 天统计数据")
             }
-            return normalizedEndDate;
-        } catch (ClientException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new ClientException("统计日期格式不正确");
+            return normalizedEndDate
+        } catch (ex: ClientException) {
+            throw ex
+        } catch (ex: Exception) {
+            throw ClientException("统计日期格式不正确")
         }
     }
 
-    private static double calculateRatio(int cnt, int sum) {
+    /** 与 Java String.isBlank 保持一致的空白判断（Kotlin isBlank 额外把不换行空格视为空白）。 */
+    private fun isJavaBlank(text: String): Boolean = text.codePoints().allMatch { Character.isWhitespace(it) }
+
+    private fun calculateRatio(cnt: Int, sum: Int): Double {
         if (sum == 0) {
-            return 0.0;
+            return 0.0
         }
-        return Math.round((double) cnt / sum * 100.0) / 100.0;
+        return Math.round(cnt.toDouble() / sum * 100.0) / 100.0
     }
 }

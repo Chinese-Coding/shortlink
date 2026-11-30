@@ -1,61 +1,61 @@
-package dev.haotangyuan.shortlink.common.web;
+package dev.haotangyuan.shortlink.common.web
 
-import dev.haotangyuan.shortlink.common.biz.user.UserContext;
-import dev.haotangyuan.shortlink.common.config.UserFlowRiskControlConfiguration;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.StringRedisTemplate;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.config.UserFlowRiskControlConfiguration
+import jakarta.servlet.FilterChain
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.script.RedisScript
 
 class UserFlowRiskControlFilterTest {
 
     @AfterEach
-    void clearUserContext() {
-        UserContext.removeUser();
+    fun clearUserContext() {
+        UserContext.removeUser()
     }
 
     @Test
-    void readOnlyRequestsDoNotConsumeTheWriteQuota() throws Exception {
-        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        UserFlowRiskControlFilter filter = new UserFlowRiskControlFilter(
-                redisTemplate,
-                mock(UserFlowRiskControlConfiguration.class)
-        );
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        when(request.getMethod()).thenReturn("GET");
-        UserContext.setUsername("alice");
+    fun readOnlyRequestsDoNotConsumeTheWriteQuota() {
+        val redisTemplate = mock(StringRedisTemplate::class.java)
+        val filter = UserFlowRiskControlFilter(
+            redisTemplate,
+            mock(UserFlowRiskControlConfiguration::class.java),
+        )
+        val request = mock(HttpServletRequest::class.java)
+        val response = mock(HttpServletResponse::class.java)
+        val chain = mock(FilterChain::class.java)
+        `when`(request.method).thenReturn("GET")
+        UserContext.setUsername("alice")
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request, response, chain)
 
-        verify(chain).doFilter(request, response);
-        verify(redisTemplate, never()).execute(any(), any(), any(Object[].class));
+        verify(chain).doFilter(request, response)
+        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any<Any>())
     }
 
     @Test
-    void unauthenticatedWritesDoNotShareAGlobalPublicQuota() throws Exception {
-        StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        UserFlowRiskControlFilter filter = new UserFlowRiskControlFilter(
-                redisTemplate,
-                mock(UserFlowRiskControlConfiguration.class)
-        );
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpServletResponse response = mock(HttpServletResponse.class);
-        FilterChain chain = mock(FilterChain.class);
-        when(request.getMethod()).thenReturn("POST");
+    fun unauthenticatedWritesDoNotShareAGlobalPublicQuota() {
+        val redisTemplate = mock(StringRedisTemplate::class.java)
+        val filter = UserFlowRiskControlFilter(
+            redisTemplate,
+            mock(UserFlowRiskControlConfiguration::class.java),
+        )
+        val request = mock(HttpServletRequest::class.java)
+        val response = mock(HttpServletResponse::class.java)
+        val chain = mock(FilterChain::class.java)
+        `when`(request.method).thenReturn("POST")
 
-        filter.doFilter(request, response, chain);
+        filter.doFilter(request, response, chain)
 
-        verify(chain).doFilter(request, response);
-        verify(redisTemplate, never()).execute(any(), any(), any(Object[].class));
+        verify(chain).doFilter(request, response)
+        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any<Any>())
     }
 }
