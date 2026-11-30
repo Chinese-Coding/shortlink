@@ -4,7 +4,6 @@ import dev.haotangyuan.shortlink.dao.entity.LinkAccessStatsDO
 import dev.haotangyuan.shortlink.dao.mapper.LinkAccessStatsMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.eq
@@ -23,7 +22,7 @@ class LinkTodayStatsQueryTest {
     /** Mockito 的 any() 返回 null，Kotlin 非空参数需要经泛型绕过空检查。 */
     @Suppress("UNCHECKED_CAST")
     private fun <T> anyNonNull(): T {
-        ArgumentMatchers.any<T>()
+        any<T>()
         return null as T
     }
 

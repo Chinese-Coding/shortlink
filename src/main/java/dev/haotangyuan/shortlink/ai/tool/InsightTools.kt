@@ -247,7 +247,7 @@ class InsightTools(
         action: () -> String,
     ): String {
         val username = runtimeContext?.userId
-        if (username == null || username.isBlank()) {
+        if (username.isNullOrBlank()) {
             return errorResponse("用户未登录")
         }
         val previousUsername = UserContext.getUsername()

@@ -8,5 +8,4 @@ import dev.haotangyuan.shortlink.dao.entity.UserDO
  *
  * @author haotangyuan
  */
-interface UserMapper : BaseMapper<UserDO> {
-}
+interface UserMapper : BaseMapper<UserDO>

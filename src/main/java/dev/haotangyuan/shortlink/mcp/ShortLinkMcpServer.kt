@@ -87,7 +87,7 @@ class ShortLinkMcpServer(private val objectMapper: ObjectMapper) {
                 val originUrl = args?.get("originUrl") as String?
                 val describe = args?.get("describe") as String?
 
-                if (originUrl == null || originUrl.isBlank()) {
+                if (originUrl.isNullOrBlank()) {
                     return@toolCall McpSchema.CallToolResult("originUrl is required", true)
                 }
 

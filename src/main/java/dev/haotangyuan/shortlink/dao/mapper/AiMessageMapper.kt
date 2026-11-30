@@ -6,5 +6,4 @@ import dev.haotangyuan.shortlink.dao.entity.AiMessageDO
 /**
  * AI 消息 Mapper
  */
-interface AiMessageMapper : BaseMapper<AiMessageDO> {
-}
+interface AiMessageMapper : BaseMapper<AiMessageDO>

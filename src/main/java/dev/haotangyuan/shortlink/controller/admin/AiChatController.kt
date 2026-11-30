@@ -63,7 +63,7 @@ class AiChatController(
     )
     fun streamChat(@RequestBody request: AiChatReqDTO): SseEmitter {
         val message = request.message
-        if (message == null || message.isBlank()) {
+        if (message.isNullOrBlank()) {
             throw ClientException("消息不能为空")
         }
         if (message.length > MAX_MESSAGE_LENGTH) {

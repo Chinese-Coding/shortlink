@@ -43,7 +43,7 @@ class AgentConfig {
         @Value("\${short-link.ai.base-url}") baseUrl: String,
         @Value("\${short-link.ai.max-iters:10}") maxIters: Int,
     ): ReActAgent? {
-        if (apiKey == null || apiKey.isBlank()) {
+        if (apiKey.isNullOrBlank()) {
             log.warn(
                 "AI API Key 未配置，AI Copilot 功能将不可用。" +
                     "请在 application.yaml 中配置 short-link.ai.api-key"
