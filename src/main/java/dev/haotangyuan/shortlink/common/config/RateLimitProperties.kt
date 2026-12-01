@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component
 @Component
 @ConfigurationProperties(prefix = "short-link.rate-limit")
 class RateLimitProperties {
-    var create: DetailProperties? = DetailProperties()
-    var redirect: DetailProperties? = DetailProperties()
-    var stats: DetailProperties? = DetailProperties()
+    var create = DetailProperties()
+    var redirect = DetailProperties()
+    var stats = DetailProperties()
 
     override fun toString(): String =
         "RateLimitProperties(create=$create, redirect=$redirect, stats=$stats)"
@@ -22,7 +22,7 @@ class RateLimitProperties {
         /**
          * 是否开启限流
          */
-        var enable: Boolean? = true
+        var enable: Boolean = true
 
         /**
          * 每秒钟允许通过的请求数

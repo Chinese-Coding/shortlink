@@ -13,14 +13,14 @@ import org.springframework.context.annotation.Configuration
 class RateLimitConfiguration {
 
     @Bean("createRateLimiter")
-    fun createRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.create ?: throw NullPointerException())
+    fun createRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.create)
 
     @Bean("redirectRateLimiter")
-    fun redirectRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.redirect ?: throw NullPointerException())
+    fun redirectRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.redirect)
 
     @Bean("statsRateLimiter")
-    fun statsRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.stats ?: throw NullPointerException())
+    fun statsRateLimiter(p: RateLimitProperties): RateLimiter = rateLimiter(p.stats)
 
     private fun rateLimiter(detail: RateLimitProperties.DetailProperties): RateLimiter =
-        RateLimiter.create(if (detail.enable == true) detail.rps else Double.MAX_VALUE)
+        RateLimiter.create(if (detail.enable) detail.rps else Double.MAX_VALUE)
 }

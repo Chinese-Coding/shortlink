@@ -31,9 +31,9 @@ class RateLimitFilterTest {
     @BeforeEach
     fun setUp() {
         val properties = RateLimitProperties()
-        properties.create!!.timeout = 17
-        properties.redirect!!.timeout = 19
-        properties.stats!!.timeout = 23
+        properties.create.timeout = 17
+        properties.redirect.timeout = 19
+        properties.stats.timeout = 23
         filter = RateLimitFilter(createRateLimiter, redirectRateLimiter, statsRateLimiter, properties)
     }
 
