@@ -410,7 +410,7 @@ class LinkServiceImpl(
             val linkGotoDO = linkGotoMapper.selectOne(linkGotoQueryWrapper)
             if (linkGotoDO == null) {
                 stringRedisTemplate.opsForValue()
-                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", 30, TimeUnit.MINUTES)
+                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", Expiration.from(30, TimeUnit.MINUTES))
                 doNotFound(response)
                 return
             }
@@ -425,14 +425,14 @@ class LinkServiceImpl(
             // 记录不存在、已过期或缺少跳转地址时，一律按空值缓存处理。
             if (linkDO == null || targetUrl == null || (linkValidDate != null && linkValidDate.before(Date()))) {
                 stringRedisTemplate.opsForValue()
-                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", 30, TimeUnit.MINUTES)
+                    .set(GOTO_IS_NULL_SHORT_LINK_KEY.format(fullShortUrl), "-", Expiration.from(30, TimeUnit.MINUTES))
                 doNotFound(response)
                 return
             }
             stringRedisTemplate.opsForValue().set(
                 GOTO_SHORT_LINK_KEY.format(fullShortUrl),
                 targetUrl,
-                LinkUtil.getLinkCacheValidTime(linkValidDate), TimeUnit.MILLISECONDS
+                Expiration.from(LinkUtil.getLinkCacheValidTime(linkValidDate), TimeUnit.MILLISECONDS)
             )
             redirectCache.put(fullShortUrl, targetUrl)
             doRedirect(targetUrl, fullShortUrl, request, response)

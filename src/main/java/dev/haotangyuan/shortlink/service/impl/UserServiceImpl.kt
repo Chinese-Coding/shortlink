@@ -39,6 +39,7 @@ import org.springframework.core.io.ClassPathResource
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.data.redis.core.script.DefaultRedisScript
+import org.springframework.data.redis.core.types.Expiration
 import org.springframework.scripting.support.ResourceScriptSource
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -156,17 +157,17 @@ class UserServiceImpl(
             // 续期旧 token 的会话映射
             val token = hasLoginMap.keys.firstOrNull()?.toString()
                 ?: throw ClientException("用户登录错误")
-            stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), username, sessionTtl, TimeUnit.MINUTES)
-            stringRedisTemplate.expire(USER_LOGIN_KEY + username, sessionTtl, TimeUnit.MINUTES)
+            stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
+            stringRedisTemplate.expire(USER_LOGIN_KEY + username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
             // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
             refreshUserGidsIndex(username)
             return UserLoginVO(token)
         }
         // 生成新 token，并同时写入会话映射与用户名 Hash 索引
         val uuid = UUID.randomUUID().toString()
-        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, uuid), username, sessionTtl, TimeUnit.MINUTES)
+        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, uuid), username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
         stringRedisTemplate.opsForHash<Any, Any>().put(USER_LOGIN_KEY + username, uuid, "1")
-        stringRedisTemplate.expire(USER_LOGIN_KEY + username, sessionTtl, TimeUnit.MINUTES)
+        stringRedisTemplate.expire(USER_LOGIN_KEY + username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
         // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
         refreshUserGidsIndex(username)
         return UserLoginVO(uuid)
@@ -215,7 +216,7 @@ class UserServiceImpl(
             val groups: List<GroupDO>? = groupMapper.selectList(queryWrapper)
             val setKey = String.format(USER_GIDS_KEY, username)
             if (groups.isNullOrEmpty()) {
-                stringRedisTemplate.expire(setKey, sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+                stringRedisTemplate.expire(setKey, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
                 return
             }
             val keys = listOf(setKey)

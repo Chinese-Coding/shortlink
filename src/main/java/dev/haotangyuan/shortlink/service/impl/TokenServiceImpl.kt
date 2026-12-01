@@ -14,6 +14,7 @@ import dev.haotangyuan.shortlink.vo.TokenVO
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.types.Expiration
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.nio.charset.StandardCharsets
@@ -136,7 +137,7 @@ class TokenServiceImpl(
             } else {
                 val ttl = validDate.time - System.currentTimeMillis()
                 if (ttl <= 0) throw ClientException("令牌过期时间无效")
-                stringRedisTemplate.opsForValue().set(key, username, ttl, TimeUnit.MILLISECONDS)
+                stringRedisTemplate.opsForValue().set(key, username, Expiration.from(ttl, TimeUnit.MILLISECONDS))
             }
         } catch (e: ClientException) {
             throw e

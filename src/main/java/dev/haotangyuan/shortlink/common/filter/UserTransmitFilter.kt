@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
 import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.data.redis.core.types.Expiration
 
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -70,7 +71,7 @@ class UserTransmitFilter(
                             return
                         }
                         // 仅会话续期，不对 gid 索引续期
-                        stringRedisTemplate.expire(key, sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+                        stringRedisTemplate.expire(key, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
                         expireLoginTokenIndexTTL(username!!)
                         // 仅刷新该用户 GID 正向索引集合 TTL（不回库、不补全）
                         expireUserGidsTTL(username)
@@ -95,7 +96,7 @@ class UserTransmitFilter(
     private fun expireUserGidsTTL(username: String) {
         val setKey = String.format(USER_GIDS_KEY, username)
         try {
-            stringRedisTemplate.expire(setKey, sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+            stringRedisTemplate.expire(setKey, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
         } catch (ex: Exception) {
             log.error("Expire user_gids TTL error, username={}", username, ex)
         }
@@ -103,7 +104,7 @@ class UserTransmitFilter(
 
     private fun expireLoginTokenIndexTTL(username: String) {
         try {
-            stringRedisTemplate.expire(USER_LOGIN_KEY + username, sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+            stringRedisTemplate.expire(USER_LOGIN_KEY + username, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
         } catch (ex: Exception) {
             log.error("Expire login token index TTL error, username={}", username, ex)
         }
