@@ -1,8 +1,6 @@
-package dev.haotangyuan.shortlink.common.web
+package dev.haotangyuan.shortlink.common.convention.exception
 
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode
-import dev.haotangyuan.shortlink.common.convention.exception.AbstractException
-import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.common.convention.result.Result
 import dev.haotangyuan.shortlink.common.convention.result.Results
 import jakarta.servlet.http.HttpServletRequest

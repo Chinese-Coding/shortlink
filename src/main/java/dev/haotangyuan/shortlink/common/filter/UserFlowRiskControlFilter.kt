@@ -1,4 +1,4 @@
-package dev.haotangyuan.shortlink.common.web
+package dev.haotangyuan.shortlink.common.filter
 
 import com.alibaba.fastjson2.JSON
 import dev.haotangyuan.shortlink.common.biz.user.UserContext

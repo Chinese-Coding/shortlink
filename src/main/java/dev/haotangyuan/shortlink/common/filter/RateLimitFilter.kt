@@ -1,4 +1,4 @@
-package dev.haotangyuan.shortlink.common.web
+package dev.haotangyuan.shortlink.common.filter
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.google.common.util.concurrent.RateLimiter

@@ -1,8 +1,8 @@
 package dev.haotangyuan.shortlink.common.config
 
-import dev.haotangyuan.shortlink.common.web.ApiTokenAuthFilter
-import dev.haotangyuan.shortlink.common.web.UserFlowRiskControlFilter
-import dev.haotangyuan.shortlink.common.web.UserTransmitFilter
+import dev.haotangyuan.shortlink.common.filter.ApiTokenAuthFilter
+import dev.haotangyuan.shortlink.common.filter.UserFlowRiskControlFilter
+import dev.haotangyuan.shortlink.common.filter.UserTransmitFilter
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.web.servlet.FilterRegistrationBean

@@ -1,4 +1,4 @@
-package dev.haotangyuan.shortlink.common.web
+package dev.haotangyuan.shortlink.common.filter
 
 import com.google.common.util.concurrent.RateLimiter
 import dev.haotangyuan.shortlink.common.config.RateLimitProperties

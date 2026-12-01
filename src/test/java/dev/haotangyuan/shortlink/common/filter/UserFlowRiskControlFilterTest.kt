@@ -1,4 +1,4 @@
-package dev.haotangyuan.shortlink.common.web
+package dev.haotangyuan.shortlink.common.filter
 
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.config.UserFlowRiskControlConfiguration
