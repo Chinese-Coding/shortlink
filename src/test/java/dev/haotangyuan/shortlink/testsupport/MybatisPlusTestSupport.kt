@@ -2,6 +2,7 @@ package dev.haotangyuan.shortlink.testsupport
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper
+import dev.haotangyuan.shortlink.dao.entity.AdminAuditLogDO
 import dev.haotangyuan.shortlink.dao.entity.AiMessageDO
 import dev.haotangyuan.shortlink.dao.entity.AiSessionDO
 import dev.haotangyuan.shortlink.dao.entity.GroupDO
@@ -25,6 +26,7 @@ object MybatisPlusTestSupport {
         LinkDO::class.java,
         LinkGotoDO::class.java,
         TokenDO::class.java,
+        AdminAuditLogDO::class.java,
         UserDO::class.java,
     )
 

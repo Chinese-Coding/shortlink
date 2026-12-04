@@ -48,6 +48,9 @@ High-performance URL shortener. Spring Boot 4 backend + React frontend.
 | `GroupService` | 短链接分组管理 |
 | `UserService` | 用户注册、登录、Token 管理 |
 | `RecycleBinService` | 回收站管理 |
+| `SuperAdminService` | 超管：用户管理、下架短链接、审计日志 |
+| `PermissionInterceptor` | 超管路径权限拦截，默认拒绝 |
+| `Role` / `Permission` | 角色和权限码，角色到权限的映射写在代码里 |
 | `Result<T>` | 统一 API 响应包装 |
 | `GlobalExceptionHandler` | 全局异常处理 |
 
@@ -74,6 +77,15 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 - **Admin 接口** (`/api/short-link/admin/v1/*`)：Session Token，`Authorization: Bearer <token>`
 - **Core 接口** (`/api/short-link/v1/*`)：API Token（后台创建）
 - **短链跳转** (`/{短码}`)：无需认证
+
+### Roles & Permissions
+
+- 角色存在 `t_user.role`：`USER`（默认）和 `SUPER_ADMIN`。账号状态存在 `t_user.status`：0 正常，1 已禁用。
+- 超管接口全部在 `/api/short-link/admin/v1/super/` 下，只接受 Session Token，API Token 到不了这里。
+- `PermissionInterceptor` 只拦截该路径，默认拒绝：接口没标注 `@RequirePermission` 一律 403。代码里检查权限码，不检查角色。
+- 首个超管不能通过注册产生，需要手工执行 SQL：`UPDATE t_user SET role = 'SUPER_ADMIN' WHERE username = '...';`
+- 注册和更新用户的请求 DTO 不能出现 `role`、`status` 字段（会被 `BeanUtil.toBean` 拷贝进 `UserDO` 造成提权），`RoleTest` 里有测试守卫。
+- 短链接状态 `enableStatus`：0 启用，1 回收站，2 管理员下架。状态 2 的链接所有者无法恢复或删除。
 
 ## Environment Variables
 

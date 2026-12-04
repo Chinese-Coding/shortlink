@@ -22,6 +22,8 @@ enum class BaseErrorCode(private val errorCode: String, private val errorMessage
 
     // ========== 二级宏观错误码 用户登陆错误 ==========
     USER_TOKEN_FAIL("A000200", "用户身份验证失败"),
+    USER_NO_PERMISSION("A000210", "无权限访问"),
+    USER_DISABLED("A000211", "账号已被禁用"),
 
     // ========== 二级宏观错误码 系统请求缺少幂等Token ==========
     IDEMPOTENT_TOKEN_NULL_ERROR("A000202", "幂等Token为空"),

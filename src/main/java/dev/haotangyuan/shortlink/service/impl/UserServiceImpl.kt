@@ -11,6 +11,8 @@ import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_GIDS_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
+import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.STATUS_DISABLED
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_DISABLED
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_EXIST
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_NAME_EXIST
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_NULL
@@ -150,6 +152,10 @@ class UserServiceImpl(
         // BCrypt 密码校验
         if (!HashUtil.decryptByBcrypt(password, userDO.password)) {
             throw ClientException("密码错误")
+        }
+        // 被超管禁用的账号不能登录。放在密码校验之后，避免向不知道密码的人透露账号状态
+        if (userDO.status == STATUS_DISABLED) {
+            throw ClientException(USER_DISABLED)
         }
         val sessionTtl = sessionTtlMinutes.toLong()
         val hasLoginMap: Map<Any, Any> = stringRedisTemplate.opsForHash<Any, Any>().entries(USER_LOGIN_KEY + username)
