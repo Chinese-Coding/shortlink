@@ -47,7 +47,7 @@ class GroupServiceImpl(
     private var sessionTtlMinutes: Int = 0
 
     override fun saveGroup(groupName: String?) {
-        saveGroup(UserContext.getUsername() ?: throw ClientException("用户未登录"), groupName)
+        saveGroup(UserContext.requireUsername(), groupName)
     }
 
     override fun saveGroup(username: String, groupName: String?) {
@@ -67,10 +67,7 @@ class GroupServiceImpl(
                 gid = RandomGenerator.generateRandom()
             } while (hasGid(username, gid))
             val groupDO = GroupDO(
-                gid = gid,
-                sortOrder = 0,
-                username = username,
-                name = normalizedName,
+                gid = gid, sortOrder = 0, username = username, name = normalizedName
             )
             if (baseMapper.insert(groupDO) < 1) {
                 throw ClientException("创建分组失败")
@@ -100,7 +97,7 @@ class GroupServiceImpl(
         val normalizedName = validateGroupName(groupUpdateReqDTO.name)
         val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
             .eq(GroupDO::delFlag, 0)
-            .eq(GroupDO::username, UserContext.getUsername())
+            .eq(GroupDO::username, UserContext.requireUsername())
             .eq(GroupDO::gid, groupUpdateReqDTO.gid)
         val groupDO = GroupDO()
         groupDO.name = normalizedName
@@ -111,6 +108,7 @@ class GroupServiceImpl(
 
     @Transactional(rollbackFor = [Exception::class])
     override fun deleteGroup(gid: String) {
+        val username = UserContext.requireUsername()
         val groupLinkCounts = linkService.listGroupLinkCount(listOf(gid))
         val hasLinks = groupLinkCounts.any { each ->
             val linkCount = each.linkCount
@@ -121,7 +119,7 @@ class GroupServiceImpl(
         }
         val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
             .eq(GroupDO::delFlag, 0)
-            .eq(GroupDO::username, UserContext.getUsername())
+            .eq(GroupDO::username, username)
             .eq(GroupDO::gid, gid)
         val groupDO = GroupDO()
         groupDO.delFlag = 1
@@ -129,10 +127,10 @@ class GroupServiceImpl(
             throw ClientException("分组不存在")
         }
         try {
-            val key = String.format(USER_GIDS_KEY, UserContext.getUsername())
+            val key = String.format(USER_GIDS_KEY, username)
             stringRedisTemplate.opsForSet().remove(key, gid)
         } catch (e: Exception) {
-            logger.error("Maintain user_gids on delete error, username={}, gid={}", UserContext.getUsername(), gid, e)
+            logger.error("Maintain user_gids on delete error, username={}, gid={}", username, gid, e)
         }
     }
 
@@ -147,7 +145,7 @@ class GroupServiceImpl(
             )
             val updateWrapper = KtUpdateWrapper(GroupDO::class.java)
                 .eq(GroupDO::delFlag, 0)
-                .eq(GroupDO::username, UserContext.getUsername())
+                .eq(GroupDO::username, UserContext.requireUsername())
                 .eq(GroupDO::gid, groupSortReqDTO.gid)
             if (baseMapper.update(groupDO, updateWrapper) < 1) {
                 throw ClientException("分组不存在")
@@ -158,7 +156,7 @@ class GroupServiceImpl(
     override fun listGroup(): List<GroupVO> {
         val queryWrapper = KtQueryWrapper(GroupDO::class.java)
             .eq(GroupDO::delFlag, 0)
-            .eq(GroupDO::username, UserContext.getUsername())
+            .eq(GroupDO::username, UserContext.requireUsername())
             .orderByDesc(GroupDO::sortOrder)
             .orderByDesc(GroupDO::updateTime)
         val groupDOList: List<GroupDO> = baseMapper.selectList(queryWrapper)

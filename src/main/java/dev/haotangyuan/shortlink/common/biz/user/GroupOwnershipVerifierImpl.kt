@@ -28,7 +28,7 @@ class GroupOwnershipVerifierImpl(
             throw ClientException("分组标识为空")
         }
         // todo: 这个是不是能设置一个拦截器啊? 业务代码就不要管登录还是未登录的问题了吧
-        val username = UserContext.getUsername() ?: throw ClientException("用户未登录")
+        val username = UserContext.requireUsername()
         val setKey = USER_GIDS_KEY.format(username)
         val hit = try {
             stringRedisTemplate.opsForSet().isMember(setKey, gid) == true

@@ -26,7 +26,7 @@ class AiSessionServiceImpl(
     @Transactional(rollbackFor = [Exception::class])
     override fun getOrCreateSession(sessionId: String) {
         validateSessionId(sessionId)
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         // 查询是否已存在
         val qw = KtQueryWrapper(AiSessionDO::class.java)
             .eq(AiSessionDO::sessionId, sessionId)
@@ -50,7 +50,7 @@ class AiSessionServiceImpl(
     }
 
     override fun listSessions(): List<AiSessionVO> {
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         val qw = KtQueryWrapper(AiSessionDO::class.java)
             .eq(AiSessionDO::username, username)
             .eq(AiSessionDO::delFlag, 0)
@@ -139,7 +139,7 @@ class AiSessionServiceImpl(
 
     private fun verifySessionOwnership(sessionId: String) {
         validateSessionId(sessionId)
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         val qw = KtQueryWrapper(AiSessionDO::class.java)
             .eq(AiSessionDO::sessionId, sessionId)
             .eq(AiSessionDO::username, username)

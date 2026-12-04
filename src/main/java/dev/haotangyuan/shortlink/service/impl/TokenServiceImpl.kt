@@ -19,9 +19,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.Date
-import java.util.Objects
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.TimeUnit
 
 @Service
@@ -31,7 +29,7 @@ class TokenServiceImpl(
 
     @Transactional(rollbackFor = [Exception::class])
     override fun createToken(req: TokenCreateReqDTO): String {
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         validateCreateRequest(req)
         val tokenCount = baseMapper.selectCount(
             KtQueryWrapper(TokenDO::class.java)
@@ -61,7 +59,7 @@ class TokenServiceImpl(
     }
 
     override fun listTokens(): List<TokenVO> {
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         val qw = KtQueryWrapper(TokenDO::class.java)
             .eq(TokenDO::username, username)
             .eq(TokenDO::delFlag, 0)
@@ -82,7 +80,7 @@ class TokenServiceImpl(
 
     @Transactional(rollbackFor = [Exception::class])
     override fun deleteToken(id: Long?) {
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         val token: TokenDO? = baseMapper.selectById(id)
         if (token == null || token.username != username || token.delFlag != 0) {
             throw ClientException("令牌不存在")
@@ -96,7 +94,7 @@ class TokenServiceImpl(
 
     @Transactional(rollbackFor = [Exception::class])
     override fun updateStatus(id: Long?, enable: Boolean?) {
-        val username = UserContext.getUsername() ?: throw NullPointerException("用户未登录")
+        val username = UserContext.requireUsername()
         val token: TokenDO? = baseMapper.selectById(id)
         if (token == null || token.username != username || token.delFlag != 0) {
             throw ClientException("令牌不存在")
@@ -177,7 +175,7 @@ class TokenServiceImpl(
             val sb = StringBuilder(bytes.size * 2)
             for (b in bytes) sb.append(String.format("%02x", b))
             return sb.toString()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             throw ClientException("生成令牌失败")
         }
     }

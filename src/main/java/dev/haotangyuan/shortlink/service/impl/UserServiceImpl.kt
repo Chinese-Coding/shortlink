@@ -61,7 +61,7 @@ class UserServiceImpl(
     private val groupMapper: GroupMapper,
 ) : ServiceImpl<UserMapper, UserDO>(), UserService {
 
-    @field:Value("\${short-link.session-ttl-minutes:30}")
+    @field:Value($$"${short-link.session-ttl-minutes:30}")
     private var sessionTtlMinutes: Int = 0
 
     override fun getByUsername(username: String): UserVO {
@@ -109,7 +109,7 @@ class UserServiceImpl(
             }
             groupService.saveGroup(username, "默认分组")
             userRegisterCachePenetrationBloomFilter.add(username)
-        } catch (ex: DuplicateKeyException) {
+        } catch (_: DuplicateKeyException) {
             throw ClientException(USER_EXIST)
         } finally {
             lock.unlock()
@@ -273,7 +273,7 @@ class UserServiceImpl(
         const val USER_GIDS_REFRESH_LUA_SCRIPT_PATH = "lua/user_gids_refresh.lua"
 
         val USER_GIDS_REFRESH_SCRIPT: DefaultRedisScript<Long> = DefaultRedisScript<Long>().apply {
-            setResultType(Long::class.javaObjectType)
+            resultType = Long::class.javaObjectType
             setScriptSource(ResourceScriptSource(ClassPathResource(USER_GIDS_REFRESH_LUA_SCRIPT_PATH)))
         }
     }

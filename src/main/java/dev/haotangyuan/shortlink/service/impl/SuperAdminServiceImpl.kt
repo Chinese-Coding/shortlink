@@ -345,7 +345,7 @@ class SuperAdminServiceImpl(
     }
 
     private fun audit(action: String, targetType: String, target: String, detail: String?) {
-        val operator = UserContext.getUsername() ?: throw ClientException("用户未登录")
+        val operator = UserContext.requireUsername()
         auditLogMapper.insert(
             AdminAuditLogDO(
                 operatorName = operator,
