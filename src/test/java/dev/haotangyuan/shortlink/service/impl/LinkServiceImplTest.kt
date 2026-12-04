@@ -2,6 +2,14 @@ package dev.haotangyuan.shortlink.service.impl
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper
 import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.springframework.data.redis.core.SetOperations
+import org.springframework.data.redis.core.ValueOperations
+import org.springframework.data.redis.core.types.Expiration
 import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
 import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
@@ -57,14 +65,18 @@ class LinkServiceImplTest {
     @Suppress("UNCHECKED_CAST")
     private fun newService(
         linkGotoMapper: LinkGotoMapper = mock(LinkGotoMapper::class.java),
+        bloomFilter: RBloomFilter<String> = mock(RBloomFilter::class.java) as RBloomFilter<String>,
+        stringRedisTemplate: StringRedisTemplate = mock(StringRedisTemplate::class.java),
+        redirectLockCache: Cache<String, ReentrantLock> = mock(Cache::class.java) as Cache<String, ReentrantLock>,
+        redirectCache: Cache<String, String> = mock(Cache::class.java) as Cache<String, String>,
         redissonClient: RedissonClient = mock(RedissonClient::class.java),
         whiteList: GotoDomainWhiteListConfiguration = mock(GotoDomainWhiteListConfiguration::class.java),
         linkStatsSaver: LinkStatsSaver = mock(LinkStatsSaver::class.java),
         transactionTemplate: TransactionTemplate = mock(TransactionTemplate::class.java),
     ): LinkServiceImpl = LinkServiceImpl(
-        mock(RBloomFilter::class.java) as RBloomFilter<String>,
+        bloomFilter,
         linkGotoMapper,
-        mock(StringRedisTemplate::class.java),
+        stringRedisTemplate,
         redissonClient,
         mock(LinkAccessStatsMapper::class.java),
         mock(LinkTodayStatsQuery::class.java),
@@ -73,8 +85,8 @@ class LinkServiceImplTest {
         linkStatsSaver,
         mock(GroupOwnershipVerifier::class.java),
         mock(LinkUtil::class.java),
-        mock(Cache::class.java) as Cache<String, ReentrantLock>,
-        mock(Cache::class.java) as Cache<String, String>,
+        redirectLockCache,
+        redirectCache,
         transactionTemplate
     )
 
@@ -154,6 +166,45 @@ class LinkServiceImplTest {
         val insertedLink = ArgumentCaptor.forClass(LinkDO::class.java)
         verify(linkMapper).insert(insertedLink.capture())
         assertEquals("short.example", insertedLink.value.domain)
+    }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun restoreUrlRefusesLinksOfBannedOwnersWithoutCachingAnything() {
+        val bloomFilter = mock(RBloomFilter::class.java) as RBloomFilter<String>
+        val redis = mock(StringRedisTemplate::class.java)
+        val valueOps = mock(ValueOperations::class.java) as ValueOperations<String, String>
+        val setOps = mock(SetOperations::class.java) as SetOperations<String, String>
+        `when`(redis.opsForValue()).thenReturn(valueOps)
+        `when`(redis.opsForSet()).thenReturn(setOps)
+        val linkGotoMapper = mock(LinkGotoMapper::class.java)
+        val linkMapper = mock(LinkMapper::class.java)
+        val redirectCache = Caffeine.newBuilder().build<String, String>()
+        val service = newService(
+            linkGotoMapper = linkGotoMapper,
+            bloomFilter = bloomFilter,
+            stringRedisTemplate = redis,
+            redirectLockCache = Caffeine.newBuilder().build(),
+            redirectCache = redirectCache,
+        )
+        ReflectionTestUtils.setField(service, "baseMapper", linkMapper)
+        val fullShortUrl = "short.example/abc123"
+        `when`(bloomFilter.contains(fullShortUrl)).thenReturn(true)
+        `when`(linkGotoMapper.selectOne(anyNonNull<Wrapper<LinkGotoDO>>()))
+            .thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = fullShortUrl))
+        `when`(setOps.isMember(BANNED_GID_KEY, "g1")).thenReturn(true)
+        val request = mock(HttpServletRequest::class.java)
+        `when`(request.serverName).thenReturn("short.example")
+        `when`(request.serverPort).thenReturn(80)
+        val response = mock(HttpServletResponse::class.java)
+
+        service.restoreUrl("abc123", request, response)
+
+        verify(response).sendRedirect("/page/notfound")
+        verify(linkMapper, never()).selectOne(anyNonNull<Wrapper<LinkDO>>())
+        // 不写跳转缓存，也不写空值缓存，解封后无需清理
+        verify(valueOps, never()).set(anyNonNull(), anyNonNull(), anyNonNull<Expiration>())
+        assertNull(redirectCache.getIfPresent(fullShortUrl))
     }
 
     @Test

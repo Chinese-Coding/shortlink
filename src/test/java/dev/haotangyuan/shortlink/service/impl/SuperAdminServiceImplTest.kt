@@ -3,11 +3,13 @@ package dev.haotangyuan.shortlink.service.impl
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.API_TOKEN_HASH_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.dao.entity.AdminAuditLogDO
+import dev.haotangyuan.shortlink.dao.entity.GroupDO
 import dev.haotangyuan.shortlink.dao.entity.LinkDO
 import dev.haotangyuan.shortlink.dao.entity.LinkGotoDO
 import dev.haotangyuan.shortlink.dao.entity.TokenDO
@@ -34,6 +36,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.data.redis.core.HashOperations
+import org.springframework.data.redis.core.SetOperations
 import org.springframework.data.redis.core.StringRedisTemplate
 
 class SuperAdminServiceImplTest {
@@ -57,8 +60,12 @@ class SuperAdminServiceImplTest {
     @Suppress("UNCHECKED_CAST")
     private val hashOps = mock(HashOperations::class.java) as HashOperations<String, Any, Any>
 
+    @Suppress("UNCHECKED_CAST")
+    private val setOps = mock(SetOperations::class.java) as SetOperations<String, String>
+
     init {
         `when`(redis.opsForHash<Any, Any>()).thenReturn(hashOps)
+        `when`(redis.opsForSet()).thenReturn(setOps)
         UserContext.setUsername("root")
     }
 
@@ -120,6 +127,46 @@ class SuperAdminServiceImplTest {
 
         // 状态已经提交，用户无法再登录；管理员重试同一个操作即可补做清理
         verify(userMapper).update(any(), any())
+    }
+
+    @Test
+    fun disableUserBansAllGroupsAndEvictsRedirectCachesOfUnexpiredLinks() {
+        `when`(userMapper.selectOne(any())).thenReturn(userWithRole("USER"))
+        `when`(groupMapper.selectList(any())).thenReturn(listOf(GroupDO(gid = "g1"), GroupDO(gid = "g2")))
+        `when`(linkMapper.selectList(any())).thenReturn(
+            listOf(LinkDO(fullShortUrl = "s/a"), LinkDO(fullShortUrl = "s/b"))
+        )
+        redirectCache.put("s/a", "http://evil.test")
+        redirectCache.put("s/other", "http://ok.test")
+
+        service.disableUser("alice")
+
+        verify(setOps).add(BANNED_GID_KEY, "g1", "g2")
+        verify(redis).delete(listOf(String.format(GOTO_SHORT_LINK_KEY, "s/a"), String.format(GOTO_SHORT_LINK_KEY, "s/b")))
+        assertNull(redirectCache.getIfPresent("s/a"))
+        // 不属于该用户的缓存不受影响
+        assertEquals("http://ok.test", redirectCache.getIfPresent("s/other"))
+        // 链接状态不改，解封时无需恢复
+        verify(linkMapper, never()).update(any<LinkDO>(), any())
+    }
+
+    @Test
+    fun disableUserFailsForRetryWhenBanListCannotBeWritten() {
+        `when`(userMapper.selectOne(any())).thenReturn(userWithRole("USER"))
+        `when`(groupMapper.selectList(any())).thenReturn(listOf(GroupDO(gid = "g1")))
+        `when`(setOps.add(BANNED_GID_KEY, "g1")).thenThrow(IllegalStateException("redis down"))
+
+        assertThrows(ClientException::class.java) { service.disableUser("alice") }
+    }
+
+    @Test
+    fun enableUserRemovesItsGroupsFromTheBanList() {
+        `when`(userMapper.selectOne(any())).thenReturn(userWithRole("USER"))
+        `when`(groupMapper.selectList(any())).thenReturn(listOf(GroupDO(gid = "g1"), GroupDO(gid = "g2")))
+
+        service.enableUser("alice")
+
+        verify(setOps).remove(BANNED_GID_KEY, "g1", "g2")
     }
 
     @Test

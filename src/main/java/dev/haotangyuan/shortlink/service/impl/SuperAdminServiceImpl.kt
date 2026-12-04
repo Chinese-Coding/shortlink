@@ -8,6 +8,7 @@ import com.github.benmanes.caffeine.cache.Cache
 import dev.haotangyuan.shortlink.common.biz.user.Role
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.API_TOKEN_HASH_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
@@ -40,6 +41,7 @@ import dev.haotangyuan.shortlink.vo.AdminUserVO
 import org.slf4j.LoggerFactory
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Service
+import java.util.Date
 
 /**
  * 超级管理员服务实现
@@ -87,12 +89,15 @@ class SuperAdminServiceImpl(
         audit(ACTION_USER_DISABLE, "USER", username, null)
         revokeSessions(username)
         revokeApiTokens(username)
+        banUserLinks(username)
     }
 
     override fun enableUser(username: String) {
         findUser(username)
         updateUserStatus(username, STATUS_NORMAL)
         audit(ACTION_USER_ENABLE, "USER", username, null)
+        // 用户启用账号后, 可以在自己的令牌页面逐个重新启用
+        unbanUserLinks(username)
     }
 
     override fun resetPassword(username: String, req: AdminPasswordResetReqDTO) {
@@ -236,6 +241,58 @@ class SuperAdminServiceImpl(
         )
     }
 
+    /**
+     * 封禁用户的所有短链接：不改链接状态，只把分组 gid 放进封禁名单，再清掉跳转缓存。
+     * 清缓存后请求会回到读库路径，在那里检查封禁名单。先写名单再清缓存，顺序不能反。
+     */
+    private fun banUserLinks(username: String) {
+        val gids = findUserGids(username)
+        if (gids.isEmpty()) {
+            return
+        }
+        // 缓存里只可能有未过期的链接，validDate 为空表示永久有效
+        val fullShortUrls = linkMapper.selectList(
+            KtQueryWrapper(LinkDO::class.java)
+                .select(LinkDO::fullShortUrl)
+                .`in`(LinkDO::gid, gids)
+                .eq(LinkDO::delFlag, 0)
+                // 找到 validDate 为 Null 或者 validDate 大于(gt) 当前时间的那些短链接
+                .and { w -> w.isNull(LinkDO::validDate).or().gt(LinkDO::validDate, Date()) }
+        ).mapNotNull { it.fullShortUrl }
+        try {
+            stringRedisTemplate.opsForSet().add(BANNED_GID_KEY, *gids.toTypedArray())
+            // 分批处理, 每批次最多 `EVICT_BATCH_SIZE` 避免一次性删除太多阻塞 Redis
+            fullShortUrls.chunked(EVICT_BATCH_SIZE).forEach { batch ->
+                stringRedisTemplate.delete(batch.map { String.format(GOTO_SHORT_LINK_KEY, it) })
+            }
+        } catch (ex: Exception) {
+            log.error("Ban user links error, username={}", username, ex)
+            throw ClientException("封禁用户短链接失败，请重试")
+        }
+        // 将 `Caffeine` 里面的全部缓存失效
+        redirectCache.invalidateAll(fullShortUrls)
+    }
+
+    /** 解封只需从名单里移除；跳转缓存在封禁期间不会被写入，无需清理 */
+    private fun unbanUserLinks(username: String) {
+        val gids = findUserGids(username)
+        if (gids.isEmpty()) {
+            return
+        }
+        try {
+            stringRedisTemplate.opsForSet().remove(BANNED_GID_KEY, *gids.toTypedArray<Any>())
+        } catch (ex: Exception) {
+            log.error("Unban user links error, username={}", username, ex)
+            throw ClientException("解封用户短链接失败，请重试")
+        }
+    }
+
+    /** 分组表按 username 分片，按用户名查只落一个分片 */
+    private fun findUserGids(username: String): List<String> =
+        groupMapper.selectList(
+            KtQueryWrapper(GroupDO::class.java).eq(GroupDO::username, username).eq(GroupDO::delFlag, 0)
+        ).mapNotNull { it.gid }
+
     private fun resolveGidList(req: AdminLinkPageReqDTO): List<String> {
         val hasUsername = !req.username.isNullOrBlank()
         val hasGid = !req.gid.isNullOrBlank()
@@ -245,10 +302,7 @@ class SuperAdminServiceImpl(
         if (hasGid) {
             return listOf(req.gid.orEmpty())
         }
-        val groups = groupMapper.selectList(
-            KtQueryWrapper(GroupDO::class.java).eq(GroupDO::username, req.username).eq(GroupDO::delFlag, 0)
-        )
-        return groups.mapNotNull { it.gid }
+        return findUserGids(req.username.orEmpty())
     }
 
     private fun requireFullShortUrl(req: AdminLinkTakedownReqDTO): String =
@@ -310,6 +364,9 @@ class SuperAdminServiceImpl(
         const val LINK_ENABLED = 0
         const val LINK_RECYCLED = 1
         const val LINK_TAKEDOWN = 2
+
+        /** 批量删除跳转缓存时每批的 key 数量 */
+        const val EVICT_BATCH_SIZE = 500
 
         const val ACTION_USER_DISABLE = "USER_DISABLE"
         const val ACTION_USER_ENABLE = "USER_ENABLE"

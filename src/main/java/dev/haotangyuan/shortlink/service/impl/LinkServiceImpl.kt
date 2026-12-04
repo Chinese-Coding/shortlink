@@ -17,6 +17,7 @@ import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
 import dev.haotangyuan.shortlink.common.constant.LinkConstant.Companion.VISITOR_COOKIE_MAX_AGE_SECONDS
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_IS_NULL_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_GID_UPDATE_KEY
@@ -100,7 +101,7 @@ class LinkServiceImpl(
     private val transactionTemplate: TransactionTemplate,
 ) : ServiceImpl<LinkMapper, LinkDO>(), LinkService {
 
-    @field:Value("\${short-link.domain.default}")
+    @field:Value($$"${short-link.domain.default}")
     private lateinit var createLinkDefaultDomain: String
 
     /**
@@ -115,7 +116,9 @@ class LinkServiceImpl(
             linkCreateReqDTO.gid = PUBLIC_GID
         } else {
             // 先从 Redis 检查分组归属，缓存未命中时查库确认分组属于当前用户且未删除。
-            groupOwnershipService.assertOwnedByCurrentUser(linkCreateReqDTO.gid ?: throw ClientException("分组标识为空"))
+            groupOwnershipService.assertOwnedByCurrentUser(
+                linkCreateReqDTO.gid ?: throw ClientException("分组标识为空")
+            )
         }
 
         // 校验公开 HTTP(S) 地址、URL 和描述长度，以及启用时的域名白名单。
@@ -157,16 +160,13 @@ class LinkServiceImpl(
             favicon = linkUtil.getFavicon(linkCreateReqDTO.originUrl),
         )
         // t_link_goto 按完整短链分片。跳转缓存未命中时，先查出 gid，再定位详情分片。
-        val linkGotoDO = LinkGotoDO(
-            fullShortUrl = fullShortUrl,
-            gid = linkCreateReqDTO.gid,
-        )
+        val linkGotoDO = LinkGotoDO(fullShortUrl = fullShortUrl, gid = linkCreateReqDTO.gid)
         // 任一条记录写入失败都会使创建事务回滚。
         try {
             if (baseMapper.insert(shortLinkDO) < 1 || linkGotoMapper.insert(linkGotoDO) < 1) {
                 throw ServiceException("短链接创建失败，请稍后重试")
             }
-        } catch (ex: DuplicateKeyException) {
+        } catch (_: DuplicateKeyException) {
             // 唯一键冲突时补齐布隆过滤器，并结束本次创建。
             if (!shortUriCreateCachePenetrationBloomFilter.contains(fullShortUrl)) {
                 shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
@@ -192,7 +192,9 @@ class LinkServiceImpl(
         linkUpdateReqDTO.validDate = normalizeValidDate(linkUpdateReqDTO.validDate)
         validateDescription(linkUpdateReqDTO.describe)
         // 鉴权：旧、新分组均需属于当前用户
-        groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.originGid ?: throw ClientException("分组标识为空"))
+        groupOwnershipService.assertOwnedByCurrentUser(
+            linkUpdateReqDTO.originGid ?: throw ClientException("分组标识为空")
+        )
         groupOwnershipService.assertOwnedByCurrentUser(linkUpdateReqDTO.gid ?: throw ClientException("分组标识为空"))
         verificationWhitelist(linkUpdateReqDTO.originUrl)
         val queryWrapper = KtQueryWrapper(LinkDO::class.java)
@@ -212,7 +214,7 @@ class LinkServiceImpl(
                 domain = hasLinkDO.domain,
                 shortUri = hasLinkDO.shortUri,
                 favicon = if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
-                    else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
+                else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
                 createdType = hasLinkDO.createdType,
                 gid = linkUpdateReqDTO.gid,
                 originUrl = linkUpdateReqDTO.originUrl,
@@ -224,7 +226,8 @@ class LinkServiceImpl(
                 throw ClientException("短链接更新失败，请刷新后重试")
             }
         } else {
-            val readWriteLock = redissonClient.getReadWriteLock(LOCK_GID_UPDATE_KEY.format(linkUpdateReqDTO.fullShortUrl))
+            val readWriteLock =
+                redissonClient.getReadWriteLock(LOCK_GID_UPDATE_KEY.format(linkUpdateReqDTO.fullShortUrl))
             val rLock = readWriteLock.writeLock()
             rLock.lock()
             try {
@@ -256,7 +259,7 @@ class LinkServiceImpl(
                     totalUip = hasLinkDO.totalUip,
                     fullShortUrl = hasLinkDO.fullShortUrl,
                     favicon = if (linkUpdateReqDTO.originUrl == hasLinkDO.originUrl) hasLinkDO.favicon
-                        else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
+                    else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
                     delTime = 0L,
                 )
                 if (baseMapper.insert(linkDO) < 1) {
@@ -337,7 +340,7 @@ class LinkServiceImpl(
         val today = Date.from(LocalDate.now(shanghaiZone).atStartOfDay(shanghaiZone).toInstant())
         val todayPvByGroup = linkAccessStatsMapper.listTodayPvByGroups(gidList, today).stream()
             .collect(
-                Collectors.toMap<GroupLinkCountQueryVO, String?, Long>(
+                Collectors.toMap(
                     { it.gid },
                     { it.todayPv ?: 0L },
                 ),
@@ -414,6 +417,12 @@ class LinkServiceImpl(
                 doNotFound(response)
                 return
             }
+            // 所有者被封禁：不跳转，也不写空值缓存，解封后无需清理即可恢复。
+            // 封禁时已清掉该用户链接的跳转缓存，所以被封链接的请求一定会走到这里。
+            if (stringRedisTemplate.opsForSet().isMember(BANNED_GID_KEY, linkGotoDO.gid) == true) {
+                doNotFound(response)
+                return
+            }
             val queryWrapper = KtQueryWrapper(LinkDO::class.java)
                 .eq(LinkDO::gid, linkGotoDO.gid)
                 .eq(LinkDO::fullShortUrl, fullShortUrl)
@@ -461,7 +470,6 @@ class LinkServiceImpl(
             shortLinkCreateReqDTO.describe = desc
             try {
                 val shortLink = transactionTemplate.execute { createLink(shortLinkCreateReqDTO) }
-                    ?: throw ServiceException("短链接创建失败，请稍后重试")
                 val linkBaseInfoRespDTO = LinkBaseInfoVO(
                     fullShortUrl = shortLink.fullShortUrl,
                     originUrl = shortLink.originUrl,
@@ -525,9 +533,7 @@ class LinkServiceImpl(
      * 确定本次访问的浏览器访客 ID，并组装供 doRedirect 入队的统计记录。
      */
     private fun buildLinkStatsRecordAndSetUser(
-        fullShortUrl: String,
-        request: ServletRequest,
-        response: ServletResponse,
+        fullShortUrl: String, request: ServletRequest, response: ServletResponse
     ): LinkStatsRecordDTO {
         val httpRequest = request as HttpServletRequest
         val cookies = httpRequest.cookies
@@ -611,7 +617,9 @@ class LinkServiceImpl(
     }
 
     @Throws(IOException::class)
-    private fun doRedirect(targetUrl: String, fullShortUrl: String, request: ServletRequest, response: ServletResponse) {
+    private fun doRedirect(
+        targetUrl: String, fullShortUrl: String, request: ServletRequest, response: ServletResponse
+    ) {
         try {
             linkStats(buildLinkStatsRecordAndSetUser(fullShortUrl, request, response))
         } catch (ex: Exception) {
