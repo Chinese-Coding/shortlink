@@ -150,7 +150,7 @@ Redis INCRBY → 批量取号段 → 仿射变换 y=(ai+b)mod62^6 → Base62 →
 
 | 层级 | 组件 | TTL |
 |------|------|-----|
-| L1 | Caffeine | 10min |
+| L1 | Caffeine | 空闲 5min，且不超过短链接有效期 |
 | L2 | Redis | 跟随有效期 |
 | L3 | Bloom Filter | 持久化 |
 | L4 | 空值缓存 | 30min |

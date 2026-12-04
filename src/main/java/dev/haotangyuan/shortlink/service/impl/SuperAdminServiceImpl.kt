@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page
 import com.github.benmanes.caffeine.cache.Cache
 import dev.haotangyuan.shortlink.common.biz.user.Role
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.API_TOKEN_HASH_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
@@ -62,7 +63,7 @@ class SuperAdminServiceImpl(
     private val auditLogMapper: AdminAuditLogMapper,
     private val stringRedisTemplate: StringRedisTemplate,
     // 短链接跳转目标 URL 本地缓存，下架时要清掉当前实例上的条目
-    private val redirectCache: Cache<String, String>,
+    private val redirectCache: Cache<String, RedirectCacheEntry>,
 ) : SuperAdminService {
 
     override fun pageUsers(req: AdminUserPageReqDTO): IPage<AdminUserVO> {

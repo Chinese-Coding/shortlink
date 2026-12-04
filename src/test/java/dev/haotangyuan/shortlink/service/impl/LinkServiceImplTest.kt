@@ -4,6 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
+import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
+import org.junit.jupiter.api.Assertions.assertTrue
+import java.util.concurrent.TimeUnit
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -12,6 +15,7 @@ import org.springframework.data.redis.core.ValueOperations
 import org.springframework.data.redis.core.types.Expiration
 import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
 import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
+import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.dao.entity.LinkDO
 import dev.haotangyuan.shortlink.dao.entity.LinkGotoDO
@@ -68,7 +72,7 @@ class LinkServiceImplTest {
         bloomFilter: RBloomFilter<String> = mock(RBloomFilter::class.java) as RBloomFilter<String>,
         stringRedisTemplate: StringRedisTemplate = mock(StringRedisTemplate::class.java),
         redirectLockCache: Cache<String, ReentrantLock> = mock(Cache::class.java) as Cache<String, ReentrantLock>,
-        redirectCache: Cache<String, String> = mock(Cache::class.java) as Cache<String, String>,
+        redirectCache: Cache<String, RedirectCacheEntry> = mock(Cache::class.java) as Cache<String, RedirectCacheEntry>,
         redissonClient: RedissonClient = mock(RedissonClient::class.java),
         whiteList: GotoDomainWhiteListConfiguration = mock(GotoDomainWhiteListConfiguration::class.java),
         linkStatsSaver: LinkStatsSaver = mock(LinkStatsSaver::class.java),
@@ -179,7 +183,7 @@ class LinkServiceImplTest {
         `when`(redis.opsForSet()).thenReturn(setOps)
         val linkGotoMapper = mock(LinkGotoMapper::class.java)
         val linkMapper = mock(LinkMapper::class.java)
-        val redirectCache = Caffeine.newBuilder().build<String, String>()
+        val redirectCache = Caffeine.newBuilder().build<String, RedirectCacheEntry>()
         val service = newService(
             linkGotoMapper = linkGotoMapper,
             bloomFilter = bloomFilter,
@@ -205,6 +209,32 @@ class LinkServiceImplTest {
         // 不写跳转缓存，也不写空值缓存，解封后无需清理
         verify(valueOps, never()).set(anyNonNull(), anyNonNull(), anyNonNull<Expiration>())
         assertNull(redirectCache.getIfPresent(fullShortUrl))
+    }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun redisHitCachesLocallyOnlyUntilTheRedisKeyExpires() {
+        val redis = mock(StringRedisTemplate::class.java)
+        val valueOps = mock(ValueOperations::class.java) as ValueOperations<String, String>
+        `when`(redis.opsForValue()).thenReturn(valueOps)
+        val redirectCache = Caffeine.newBuilder().build<String, RedirectCacheEntry>()
+        val service = newService(stringRedisTemplate = redis, redirectCache = redirectCache)
+        val fullShortUrl = "short.example/abc123"
+        val key = GOTO_SHORT_LINK_KEY.format(fullShortUrl)
+        `when`(valueOps.get(key)).thenReturn("https://example.com")
+        `when`(redis.getExpire(key, TimeUnit.MILLISECONDS)).thenReturn(10_000L)
+        val request = mock(HttpServletRequest::class.java)
+        `when`(request.serverName).thenReturn("short.example")
+        `when`(request.serverPort).thenReturn(80)
+        val response = mock(HttpServletResponse::class.java)
+        val before = System.currentTimeMillis()
+
+        service.restoreUrl("abc123", request, response)
+
+        verify(response).sendRedirect("https://example.com")
+        val entry = redirectCache.getIfPresent(fullShortUrl)
+        assertEquals("https://example.com", entry?.originUrl)
+        assertTrue(entry!!.expireAtMillis in (before + 10_000L)..(System.currentTimeMillis() + 10_000L))
     }
 
     @Test

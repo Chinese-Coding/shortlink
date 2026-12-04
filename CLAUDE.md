@@ -63,7 +63,7 @@ ShardingSphere 按 `gid` 哈希分 16 张表：`t_link_0` ~ `t_link_15`、`t_gro
 ### Multi-Level Cache
 
 ```
-L1 Caffeine (10min) → L2 Redis → L3 Bloom Filter → L4 空值缓存 (30min)
+L1 Caffeine (空闲 5min，且不超过短链接有效期) → L2 Redis → L3 Bloom Filter → L4 空值缓存 (30min)
 ```
 
 缓存未命中时使用 `Caffeine + ReentrantLock` 本地锁，避免分布式锁尾延迟。

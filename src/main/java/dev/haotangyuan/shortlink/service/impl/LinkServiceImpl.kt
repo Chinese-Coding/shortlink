@@ -16,6 +16,7 @@ import com.github.benmanes.caffeine.cache.Cache
 import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
+import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.constant.LinkConstant.Companion.VISITOR_COOKIE_MAX_AGE_SECONDS
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_IS_NULL_SHORT_LINK_KEY
@@ -97,7 +98,7 @@ class LinkServiceImpl(
     // 本地每键互斥锁缓存（避免跳转路径使用分布式锁）
     private val redirectLockCache: Cache<String, ReentrantLock>,
     // 短链接跳转目标 URL 本地缓存（减少 Redis 网络往返）
-    private val redirectCache: Cache<String, String>,
+    private val redirectCache: Cache<String, RedirectCacheEntry>,
     private val transactionTemplate: TransactionTemplate,
 ) : ServiceImpl<LinkMapper, LinkDO>(), LinkService {
 
@@ -361,16 +362,15 @@ class LinkServiceImpl(
             .append(shortUri)
             .toString()
 
-        // 1. 优先查询本地 Caffeine 缓存
-        var originalLink: String? = redirectCache.getIfPresent(fullShortUrl)
+        // 1. 优先查询本地 Caffeine 缓存（条目过了短链接有效期会被 Caffeine 自动移除）
+        var originalLink: String? = redirectCache.getIfPresent(fullShortUrl)?.originUrl
         if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
             doRedirect(originalLink, fullShortUrl, request, response)
             return
         }
         // 2. 查询 Redis 缓存
-        originalLink = stringRedisTemplate.opsForValue().get(GOTO_SHORT_LINK_KEY.format(fullShortUrl))
-        if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
-            redirectCache.put(fullShortUrl, originalLink)
+        originalLink = getRedirectFromRedis(fullShortUrl)
+        if (originalLink != null) {
             doRedirect(originalLink, fullShortUrl, request, response)
             return
         }
@@ -390,15 +390,14 @@ class LinkServiceImpl(
         lock.lock()
         try {
             // 双重检查：先查本地缓存
-            originalLink = redirectCache.getIfPresent(fullShortUrl)
+            originalLink = redirectCache.getIfPresent(fullShortUrl)?.originUrl
             if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
                 doRedirect(originalLink, fullShortUrl, request, response)
                 return
             }
             // 双重检查：再查 Redis
-            originalLink = stringRedisTemplate.opsForValue().get(GOTO_SHORT_LINK_KEY.format(fullShortUrl))
-            if (originalLink != null && StrUtil.isNotBlank(originalLink)) {
-                redirectCache.put(fullShortUrl, originalLink)
+            originalLink = getRedirectFromRedis(fullShortUrl)
+            if (originalLink != null) {
                 doRedirect(originalLink, fullShortUrl, request, response)
                 return
             }
@@ -438,12 +437,14 @@ class LinkServiceImpl(
                 doNotFound(response)
                 return
             }
+            val cacheValidMillis = LinkUtil.getLinkCacheValidTime(linkValidDate)
             stringRedisTemplate.opsForValue().set(
                 GOTO_SHORT_LINK_KEY.format(fullShortUrl),
                 targetUrl,
-                Expiration.from(LinkUtil.getLinkCacheValidTime(linkValidDate), TimeUnit.MILLISECONDS)
+                Expiration.from(cacheValidMillis, TimeUnit.MILLISECONDS)
             )
-            redirectCache.put(fullShortUrl, targetUrl)
+            // 本地条目和 Redis 用同一个截止时间
+            redirectCache.put(fullShortUrl, RedirectCacheEntry(targetUrl, System.currentTimeMillis() + cacheValidMillis))
             doRedirect(targetUrl, fullShortUrl, request, response)
         } finally {
             lock.unlock()
@@ -484,6 +485,24 @@ class LinkServiceImpl(
             total = result.size,
             baseLinkInfos = result,
         )
+    }
+
+    /**
+     * 读 Redis 跳转缓存，命中时写回本地缓存。
+     * Redis 的 TTL 等于短链接剩余有效期，用它作为本地条目的截止时间，保证本地缓存不比 Redis 活得久。
+     */
+    private fun getRedirectFromRedis(fullShortUrl: String): String? {
+        val key = GOTO_SHORT_LINK_KEY.format(fullShortUrl)
+        val originalLink = stringRedisTemplate.opsForValue().get(key)
+        if (originalLink.isNullOrBlank()) {
+            return null
+        }
+        // 返回 -2 表示读完值后键刚好过期，-1 表示没有 TTL（写入时总会带 TTL，正常不会出现）；这两种都不写本地缓存
+        val ttlMillis = stringRedisTemplate.getExpire(key, TimeUnit.MILLISECONDS)
+        if (ttlMillis > 0) {
+            redirectCache.put(fullShortUrl, RedirectCacheEntry(originalLink, System.currentTimeMillis() + ttlMillis))
+        }
+        return originalLink
     }
 
     private fun normalizeValidDate(validDate: Date?): Date {

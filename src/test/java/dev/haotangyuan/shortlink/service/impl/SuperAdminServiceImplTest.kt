@@ -2,6 +2,7 @@ package dev.haotangyuan.shortlink.service.impl
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.API_TOKEN_HASH_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
@@ -52,7 +53,9 @@ class SuperAdminServiceImplTest {
     private val tokenMapper = mock(TokenMapper::class.java)
     private val auditLogMapper = mock(AdminAuditLogMapper::class.java)
     private val redis = mock(StringRedisTemplate::class.java)
-    private val redirectCache = Caffeine.newBuilder().build<String, String>()
+    private val redirectCache = Caffeine.newBuilder().build<String, RedirectCacheEntry>()
+
+    private fun entry(url: String) = RedirectCacheEntry(url, System.currentTimeMillis() + 60_000L)
     private val service = SuperAdminServiceImpl(
         userMapper, groupMapper, linkMapper, linkGotoMapper, tokenMapper, auditLogMapper, redis, redirectCache,
     )
@@ -136,8 +139,8 @@ class SuperAdminServiceImplTest {
         `when`(linkMapper.selectList(any())).thenReturn(
             listOf(LinkDO(fullShortUrl = "s/a"), LinkDO(fullShortUrl = "s/b"))
         )
-        redirectCache.put("s/a", "http://evil.test")
-        redirectCache.put("s/other", "http://ok.test")
+        redirectCache.put("s/a", entry("http://evil.test"))
+        redirectCache.put("s/other", entry("http://ok.test"))
 
         service.disableUser("alice")
 
@@ -145,7 +148,7 @@ class SuperAdminServiceImplTest {
         verify(redis).delete(listOf(String.format(GOTO_SHORT_LINK_KEY, "s/a"), String.format(GOTO_SHORT_LINK_KEY, "s/b")))
         assertNull(redirectCache.getIfPresent("s/a"))
         // 不属于该用户的缓存不受影响
-        assertEquals("http://ok.test", redirectCache.getIfPresent("s/other"))
+        assertEquals("http://ok.test", redirectCache.getIfPresent("s/other")?.originUrl)
         // 链接状态不改，解封时无需恢复
         verify(linkMapper, never()).update(any<LinkDO>(), any())
     }
@@ -197,7 +200,7 @@ class SuperAdminServiceImplTest {
     fun takedownLinkEvictsRedisAndLocalCaches() {
         `when`(linkGotoMapper.selectOne(any())).thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = url))
         `when`(linkMapper.update(any<LinkDO>(), any())).thenReturn(1)
-        redirectCache.put(url, "http://evil.test")
+        redirectCache.put(url, entry("http://evil.test"))
 
         service.takedownLink(takedownReq())
 
