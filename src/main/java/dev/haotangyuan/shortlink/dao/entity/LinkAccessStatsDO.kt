@@ -87,43 +87,4 @@ open class LinkAccessStatsDO(
     override fun toString(): String =
         "LinkAccessStatsDO(id=$id, fullShortUrl=$fullShortUrl, date=$date, pv=$pv, " +
             "uv=$uv, uip=$uip, hour=$hour, weekday=$weekday)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkAccessStatsDOBuilder = LinkAccessStatsDOBuilder()
-    }
-
-    open class LinkAccessStatsDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var date: Date? = null
-        private var pv: Int? = null
-        private var uv: Int? = null
-        private var uip: Int? = null
-        private var hour: Int? = null
-        private var weekday: Int? = null
-
-        open fun id(id: Long?): LinkAccessStatsDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkAccessStatsDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun date(date: Date?): LinkAccessStatsDOBuilder = apply { this.date = date }
-
-        open fun pv(pv: Int?): LinkAccessStatsDOBuilder = apply { this.pv = pv }
-
-        open fun uv(uv: Int?): LinkAccessStatsDOBuilder = apply { this.uv = uv }
-
-        open fun uip(uip: Int?): LinkAccessStatsDOBuilder = apply { this.uip = uip }
-
-        open fun hour(hour: Int?): LinkAccessStatsDOBuilder = apply { this.hour = hour }
-
-        open fun weekday(weekday: Int?): LinkAccessStatsDOBuilder = apply { this.weekday = weekday }
-
-        open fun build(): LinkAccessStatsDO = LinkAccessStatsDO(id, fullShortUrl, date, pv, uv, uip, hour, weekday)
-
-        override fun toString(): String =
-            "LinkAccessStatsDO.LinkAccessStatsDOBuilder(id=$id, fullShortUrl=$fullShortUrl, date=$date, " +
-            "pv=$pv, uv=$uv, uip=$uip, " +
-            "hour=$hour, weekday=$weekday)"
-    }
 }

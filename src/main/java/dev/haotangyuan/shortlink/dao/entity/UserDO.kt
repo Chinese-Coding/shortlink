@@ -46,6 +46,17 @@ open class UserDO : BaseDO() {
      */
     open var deletionTime: Long? = null
 
+    /**
+     * 角色：USER 普通用户，SUPER_ADMIN 超级管理员。
+     * 只能通过数据库或超管接口修改，不能出现在注册和更新用户的请求 DTO 里。
+     */
+    open var role: String? = null
+
+    /**
+     * 账号状态：0 正常，1 已禁用
+     */
+    open var status: Int? = null
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is UserDO || !other.canEqual(this)) return false

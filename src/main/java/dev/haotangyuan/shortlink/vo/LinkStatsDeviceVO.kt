@@ -42,26 +42,4 @@ open class LinkStatsDeviceVO(
 
     override fun toString(): String =
         "LinkStatsDeviceVO(cnt=$cnt, device=$device, ratio=$ratio)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsDeviceVOBuilder = LinkStatsDeviceVOBuilder()
-    }
-
-    open class LinkStatsDeviceVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var device: String? = null
-        private var ratio: Double? = null
-
-        open fun cnt(cnt: Int?): LinkStatsDeviceVOBuilder = apply { this.cnt = cnt }
-
-        open fun device(device: String?): LinkStatsDeviceVOBuilder = apply { this.device = device }
-
-        open fun ratio(ratio: Double?): LinkStatsDeviceVOBuilder = apply { this.ratio = ratio }
-
-        open fun build(): LinkStatsDeviceVO = LinkStatsDeviceVO(cnt, device, ratio)
-
-        override fun toString(): String =
-            "LinkStatsDeviceVO.LinkStatsDeviceVOBuilder(cnt=$cnt, device=$device, ratio=$ratio)"
-    }
 }

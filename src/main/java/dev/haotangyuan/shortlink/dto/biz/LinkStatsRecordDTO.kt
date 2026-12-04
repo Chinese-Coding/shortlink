@@ -73,48 +73,4 @@ open class LinkStatsRecordDTO(
     override fun toString(): String =
         "LinkStatsRecordDTO(fullShortUrl=$fullShortUrl, uip=$uip, os=$os, browser=$browser, " +
             "device=$device, visitorId=$visitorId, accessTime=$accessTime)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsRecordDTOBuilder = LinkStatsRecordDTOBuilder()
-    }
-
-    open class LinkStatsRecordDTOBuilder internal constructor() {
-        private var fullShortUrl: String? = null
-        private var uip: String? = null
-        private var os: String? = null
-        private var browser: String? = null
-        private var device: String? = null
-        private var visitorId: String? = null
-        private var accessTime: Date? = null
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkStatsRecordDTOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun uip(uip: String?): LinkStatsRecordDTOBuilder = apply { this.uip = uip }
-
-        open fun os(os: String?): LinkStatsRecordDTOBuilder = apply { this.os = os }
-
-        open fun browser(browser: String?): LinkStatsRecordDTOBuilder = apply { this.browser = browser }
-
-        open fun device(device: String?): LinkStatsRecordDTOBuilder = apply { this.device = device }
-
-        open fun visitorId(visitorId: String?): LinkStatsRecordDTOBuilder = apply { this.visitorId = visitorId }
-
-        open fun accessTime(accessTime: Date?): LinkStatsRecordDTOBuilder = apply { this.accessTime = accessTime }
-
-        open fun build(): LinkStatsRecordDTO = LinkStatsRecordDTO(
-            fullShortUrl,
-            uip,
-            os,
-            browser,
-            device,
-            visitorId,
-            accessTime,
-        )
-
-        override fun toString(): String =
-            "LinkStatsRecordDTO.LinkStatsRecordDTOBuilder(fullShortUrl=$fullShortUrl, uip=$uip, os=$os, " +
-            "browser=$browser, device=$device, visitorId=$visitorId, " +
-            "accessTime=$accessTime)"
-    }
 }

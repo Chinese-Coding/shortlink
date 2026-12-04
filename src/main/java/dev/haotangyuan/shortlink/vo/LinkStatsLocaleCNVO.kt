@@ -42,26 +42,4 @@ open class LinkStatsLocaleCNVO(
 
     override fun toString(): String =
         "LinkStatsLocaleCNVO(cnt=$cnt, locale=$locale, ratio=$ratio)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsLocaleCNVOBuilder = LinkStatsLocaleCNVOBuilder()
-    }
-
-    open class LinkStatsLocaleCNVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var locale: String? = null
-        private var ratio: Double? = null
-
-        open fun cnt(cnt: Int?): LinkStatsLocaleCNVOBuilder = apply { this.cnt = cnt }
-
-        open fun locale(locale: String?): LinkStatsLocaleCNVOBuilder = apply { this.locale = locale }
-
-        open fun ratio(ratio: Double?): LinkStatsLocaleCNVOBuilder = apply { this.ratio = ratio }
-
-        open fun build(): LinkStatsLocaleCNVO = LinkStatsLocaleCNVO(cnt, locale, ratio)
-
-        override fun toString(): String =
-            "LinkStatsLocaleCNVO.LinkStatsLocaleCNVOBuilder(cnt=$cnt, locale=$locale, ratio=$ratio)"
-    }
 }

@@ -8,5 +8,4 @@ import dev.haotangyuan.shortlink.dao.entity.GroupDO
  *
  * @author haotangyuan
  */
-interface GroupMapper : BaseMapper<GroupDO> {
-}
+interface GroupMapper : BaseMapper<GroupDO>

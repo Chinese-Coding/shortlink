@@ -42,26 +42,4 @@ open class LinkCreateVO(
 
     override fun toString(): String =
         "LinkCreateVO(gid=$gid, originUrl=$originUrl, fullShortUrl=$fullShortUrl)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkCreateVOBuilder = LinkCreateVOBuilder()
-    }
-
-    open class LinkCreateVOBuilder internal constructor() {
-        private var gid: String? = null
-        private var originUrl: String? = null
-        private var fullShortUrl: String? = null
-
-        open fun gid(gid: String?): LinkCreateVOBuilder = apply { this.gid = gid }
-
-        open fun originUrl(originUrl: String?): LinkCreateVOBuilder = apply { this.originUrl = originUrl }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkCreateVOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun build(): LinkCreateVO = LinkCreateVO(gid, originUrl, fullShortUrl)
-
-        override fun toString(): String =
-            "LinkCreateVO.LinkCreateVOBuilder(gid=$gid, originUrl=$originUrl, fullShortUrl=$fullShortUrl)"
-    }
 }

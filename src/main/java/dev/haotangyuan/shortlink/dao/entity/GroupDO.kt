@@ -60,32 +60,4 @@ open class GroupDO(
 
     override fun toString(): String =
         "GroupDO(id=$id, gid=$gid, name=$name, username=$username, sortOrder=$sortOrder)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): GroupDOBuilder = GroupDOBuilder()
-    }
-
-    open class GroupDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var gid: String? = null
-        private var name: String? = null
-        private var username: String? = null
-        private var sortOrder: Int? = null
-
-        open fun id(id: Long?): GroupDOBuilder = apply { this.id = id }
-
-        open fun gid(gid: String?): GroupDOBuilder = apply { this.gid = gid }
-
-        open fun name(name: String?): GroupDOBuilder = apply { this.name = name }
-
-        open fun username(username: String?): GroupDOBuilder = apply { this.username = username }
-
-        open fun sortOrder(sortOrder: Int?): GroupDOBuilder = apply { this.sortOrder = sortOrder }
-
-        open fun build(): GroupDO = GroupDO(id, gid, name, username, sortOrder)
-
-        override fun toString(): String =
-            "GroupDO.GroupDOBuilder(id=$id, gid=$gid, name=$name, username=$username, sortOrder=$sortOrder)"
-    }
 }

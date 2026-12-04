@@ -9,6 +9,7 @@
 - **访问统计** - Redis Stream 异步消费，多维度统计（PV/UV/地区/设备/浏览器）
 - **限流保护** - Guava RateLimiter + Redis Lua 滑动窗口
 - **分库分表** - ShardingSphere 16 表水平分片
+- **超级管理员** - 用户禁用与强制下线（同时封禁其全部短链接）、违规短链下架、操作审计日志（角色 + 权限码，超管路径默认拒绝）
 - **MCP 集成** - 标准 SSE 端点，支持 AI 工具调用
 - **AI 运营助手** - ReAct Agent 智能分析，SSE 流式对话，多轮上下文，6 个分析工具（流量统计/链接对比/异常检测/健康检查）
 
@@ -149,7 +150,7 @@ Redis INCRBY → 批量取号段 → 仿射变换 y=(ai+b)mod62^6 → Base62 →
 
 | 层级 | 组件 | TTL |
 |------|------|-----|
-| L1 | Caffeine | 10min |
+| L1 | Caffeine | 空闲 5min，且不超过短链接有效期 |
 | L2 | Redis | 跟随有效期 |
 | L3 | Bloom Filter | 持久化 |
 | L4 | 空值缓存 | 30min |

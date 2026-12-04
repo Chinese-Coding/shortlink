@@ -92,17 +92,17 @@ class LinkUtil(
         private val IPV4_PATTERN = Regex("^\\d+\\.\\d+\\.\\d+\\.\\d+$")
 
         /**
-         * 获取短链接缓存有效时间
-         *
-         * @param validDate 有效期时间
-         * @return 缓存有效时间，单位：ms
-         */
-        /**
          * 与 Java 的 String.isBlank 一致：只把 Character.isWhitespace 认定的字符视为空白。
          * Kotlin 的 isBlank 还会把不间断空格等字符当作空白。
          */
         private fun isJavaBlank(text: String): Boolean = text.codePoints().allMatch { Character.isWhitespace(it) }
 
+        /**
+         * 获取短链接缓存有效时间
+         *
+         * @param validDate 有效期时间
+         * @return 缓存有效时间，单位：ms
+         */
         @JvmStatic
         fun getLinkCacheValidTime(validDate: Date?): Long =
             validDate?.let { DateUtil.between(Date(), it, DateUnit.MS) } ?: DEFAULT_CACHE_VALID_TIME

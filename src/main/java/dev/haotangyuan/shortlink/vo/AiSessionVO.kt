@@ -49,30 +49,4 @@ open class AiSessionVO(
 
     override fun toString(): String =
         "AiSessionVO(sessionId=$sessionId, title=$title, createTime=$createTime, updateTime=$updateTime)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): AiSessionVOBuilder = AiSessionVOBuilder()
-    }
-
-    open class AiSessionVOBuilder internal constructor() {
-        private var sessionId: String? = null
-        private var title: String? = null
-        private var createTime: Date? = null
-        private var updateTime: Date? = null
-
-        open fun sessionId(sessionId: String?): AiSessionVOBuilder = apply { this.sessionId = sessionId }
-
-        open fun title(title: String?): AiSessionVOBuilder = apply { this.title = title }
-
-        open fun createTime(createTime: Date?): AiSessionVOBuilder = apply { this.createTime = createTime }
-
-        open fun updateTime(updateTime: Date?): AiSessionVOBuilder = apply { this.updateTime = updateTime }
-
-        open fun build(): AiSessionVO = AiSessionVO(sessionId, title, createTime, updateTime)
-
-        override fun toString(): String =
-            "AiSessionVO.AiSessionVOBuilder(sessionId=$sessionId, title=$title, createTime=$createTime, " +
-            "updateTime=$updateTime)"
-    }
 }

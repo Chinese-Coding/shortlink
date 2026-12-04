@@ -42,26 +42,4 @@ open class AiMessageVO(
 
     override fun toString(): String =
         "AiMessageVO(role=$role, content=$content, createTime=$createTime)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): AiMessageVOBuilder = AiMessageVOBuilder()
-    }
-
-    open class AiMessageVOBuilder internal constructor() {
-        private var role: String? = null
-        private var content: String? = null
-        private var createTime: Date? = null
-
-        open fun role(role: String?): AiMessageVOBuilder = apply { this.role = role }
-
-        open fun content(content: String?): AiMessageVOBuilder = apply { this.content = content }
-
-        open fun createTime(createTime: Date?): AiMessageVOBuilder = apply { this.createTime = createTime }
-
-        open fun build(): AiMessageVO = AiMessageVO(role, content, createTime)
-
-        override fun toString(): String =
-            "AiMessageVO.AiMessageVOBuilder(role=$role, content=$content, createTime=$createTime)"
-    }
 }

@@ -51,29 +51,4 @@ open class AiSessionDO(
 
     override fun toString(): String =
         "AiSessionDO(id=$id, sessionId=$sessionId, username=$username, title=$title)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): AiSessionDOBuilder = AiSessionDOBuilder()
-    }
-
-    open class AiSessionDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var sessionId: String? = null
-        private var username: String? = null
-        private var title: String? = null
-
-        open fun id(id: Long?): AiSessionDOBuilder = apply { this.id = id }
-
-        open fun sessionId(sessionId: String?): AiSessionDOBuilder = apply { this.sessionId = sessionId }
-
-        open fun username(username: String?): AiSessionDOBuilder = apply { this.username = username }
-
-        open fun title(title: String?): AiSessionDOBuilder = apply { this.title = title }
-
-        open fun build(): AiSessionDO = AiSessionDO(id, sessionId, username, title)
-
-        override fun toString(): String =
-            "AiSessionDO.AiSessionDOBuilder(id=$id, sessionId=$sessionId, username=$username, title=$title)"
-    }
 }

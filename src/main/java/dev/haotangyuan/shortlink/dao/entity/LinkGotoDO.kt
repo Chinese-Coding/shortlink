@@ -45,26 +45,4 @@ open class LinkGotoDO(
 
     override fun toString(): String =
         "LinkGotoDO(id=$id, gid=$gid, fullShortUrl=$fullShortUrl)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkGotoDOBuilder = LinkGotoDOBuilder()
-    }
-
-    open class LinkGotoDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var gid: String? = null
-        private var fullShortUrl: String? = null
-
-        open fun id(id: Long?): LinkGotoDOBuilder = apply { this.id = id }
-
-        open fun gid(gid: String?): LinkGotoDOBuilder = apply { this.gid = gid }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkGotoDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun build(): LinkGotoDO = LinkGotoDO(id, gid, fullShortUrl)
-
-        override fun toString(): String =
-            "LinkGotoDO.LinkGotoDOBuilder(id=$id, gid=$gid, fullShortUrl=$fullShortUrl)"
-    }
 }

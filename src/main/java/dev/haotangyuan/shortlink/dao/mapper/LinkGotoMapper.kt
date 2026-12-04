@@ -8,5 +8,4 @@ import dev.haotangyuan.shortlink.dao.entity.LinkGotoDO
  *
  * @author haotangyuan
  */
-interface LinkGotoMapper : BaseMapper<LinkGotoDO> {
-}
+interface LinkGotoMapper : BaseMapper<LinkGotoDO>

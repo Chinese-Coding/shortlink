@@ -35,23 +35,4 @@ open class LinkStatsTopIpVO(
 
     override fun toString(): String =
         "LinkStatsTopIpVO(cnt=$cnt, ip=$ip)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsTopIpVOBuilder = LinkStatsTopIpVOBuilder()
-    }
-
-    open class LinkStatsTopIpVOBuilder internal constructor() {
-        private var cnt: Int? = null
-        private var ip: String? = null
-
-        open fun cnt(cnt: Int?): LinkStatsTopIpVOBuilder = apply { this.cnt = cnt }
-
-        open fun ip(ip: String?): LinkStatsTopIpVOBuilder = apply { this.ip = ip }
-
-        open fun build(): LinkStatsTopIpVO = LinkStatsTopIpVO(cnt, ip)
-
-        override fun toString(): String =
-            "LinkStatsTopIpVO.LinkStatsTopIpVOBuilder(cnt=$cnt, ip=$ip)"
-    }
 }

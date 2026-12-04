@@ -26,24 +26,6 @@ class GotoDomainWhiteListConfiguration {
      */
     var details: MutableList<String>? = null
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is GotoDomainWhiteListConfiguration || !other.canEqual(this)) return false
-        return enable == other.enable &&
-            names == other.names &&
-            details == other.details
-    }
-
-    protected fun canEqual(other: Any?): Boolean = other is GotoDomainWhiteListConfiguration
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (enable?.hashCode() ?: 43)
-        result = result * 59 + (names?.hashCode() ?: 43)
-        result = result * 59 + (details?.hashCode() ?: 43)
-        return result
-    }
-
     override fun toString(): String =
         "GotoDomainWhiteListConfiguration(enable=$enable, names=$names, details=$details)"
 }

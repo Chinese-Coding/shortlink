@@ -51,29 +51,4 @@ open class AiMessageDO(
 
     override fun toString(): String =
         "AiMessageDO(id=$id, sessionId=$sessionId, role=$role, content=$content)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): AiMessageDOBuilder = AiMessageDOBuilder()
-    }
-
-    open class AiMessageDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var sessionId: String? = null
-        private var role: String? = null
-        private var content: String? = null
-
-        open fun id(id: Long?): AiMessageDOBuilder = apply { this.id = id }
-
-        open fun sessionId(sessionId: String?): AiMessageDOBuilder = apply { this.sessionId = sessionId }
-
-        open fun role(role: String?): AiMessageDOBuilder = apply { this.role = role }
-
-        open fun content(content: String?): AiMessageDOBuilder = apply { this.content = content }
-
-        open fun build(): AiMessageDO = AiMessageDO(id, sessionId, role, content)
-
-        override fun toString(): String =
-            "AiMessageDO.AiMessageDOBuilder(id=$id, sessionId=$sessionId, role=$role, content=$content)"
-    }
 }

@@ -72,6 +72,12 @@ open class RedisKeyConstant {
         const val SHORT_LINK_STATS_STREAM_GROUP_KEY: String = "short-link:stats-stream:only-group"
 
         /**
+         * 被封禁用户的分组 gid 集合，跳转读库时检查，命中则不跳转
+         * 格式：short-link:banned-gids (Set of gid)
+         */
+        const val BANNED_GID_KEY: String = "short-link:banned-gids"
+
+        /**
          * 用户 GID 正向索引集合
          * 格式：short-link:user-gids:{username} (Set of gid)
          */

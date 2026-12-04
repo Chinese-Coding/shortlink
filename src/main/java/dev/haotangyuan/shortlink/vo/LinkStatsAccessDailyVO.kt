@@ -49,29 +49,4 @@ open class LinkStatsAccessDailyVO(
 
     override fun toString(): String =
         "LinkStatsAccessDailyVO(date=$date, pv=$pv, uv=$uv, uip=$uip)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkStatsAccessDailyVOBuilder = LinkStatsAccessDailyVOBuilder()
-    }
-
-    open class LinkStatsAccessDailyVOBuilder internal constructor() {
-        private var date: String? = null
-        private var pv: Int? = null
-        private var uv: Int? = null
-        private var uip: Int? = null
-
-        open fun date(date: String?): LinkStatsAccessDailyVOBuilder = apply { this.date = date }
-
-        open fun pv(pv: Int?): LinkStatsAccessDailyVOBuilder = apply { this.pv = pv }
-
-        open fun uv(uv: Int?): LinkStatsAccessDailyVOBuilder = apply { this.uv = uv }
-
-        open fun uip(uip: Int?): LinkStatsAccessDailyVOBuilder = apply { this.uip = uip }
-
-        open fun build(): LinkStatsAccessDailyVO = LinkStatsAccessDailyVO(date, pv, uv, uip)
-
-        override fun toString(): String =
-            "LinkStatsAccessDailyVO.LinkStatsAccessDailyVOBuilder(date=$date, pv=$pv, uv=$uv, uip=$uip)"
-    }
 }

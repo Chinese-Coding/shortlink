@@ -54,30 +54,4 @@ open class LinkFirstVisitDO(
 
     override fun toString(): String =
         "LinkFirstVisitDO(id=$id, fullShortUrl=$fullShortUrl, visitorId=$visitorId, createTime=$createTime)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkFirstVisitDOBuilder = LinkFirstVisitDOBuilder()
-    }
-
-    open class LinkFirstVisitDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var visitorId: String? = null
-        private var createTime: Date? = null
-
-        open fun id(id: Long?): LinkFirstVisitDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkFirstVisitDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun visitorId(visitorId: String?): LinkFirstVisitDOBuilder = apply { this.visitorId = visitorId }
-
-        open fun createTime(createTime: Date?): LinkFirstVisitDOBuilder = apply { this.createTime = createTime }
-
-        open fun build(): LinkFirstVisitDO = LinkFirstVisitDO(id, fullShortUrl, visitorId, createTime)
-
-        override fun toString(): String =
-            "LinkFirstVisitDO.LinkFirstVisitDOBuilder(id=$id, fullShortUrl=$fullShortUrl, visitorId=$visitorId, " +
-            "createTime=$createTime)"
-    }
 }

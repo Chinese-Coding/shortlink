@@ -64,33 +64,4 @@ open class LinkNetworkStatsDO(
 
     override fun toString(): String =
         "LinkNetworkStatsDO(id=$id, fullShortUrl=$fullShortUrl, date=$date, cnt=$cnt, network=$network)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkNetworkStatsDOBuilder = LinkNetworkStatsDOBuilder()
-    }
-
-    open class LinkNetworkStatsDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var date: Date? = null
-        private var cnt: Int? = null
-        private var network: String? = null
-
-        open fun id(id: Long?): LinkNetworkStatsDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkNetworkStatsDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun date(date: Date?): LinkNetworkStatsDOBuilder = apply { this.date = date }
-
-        open fun cnt(cnt: Int?): LinkNetworkStatsDOBuilder = apply { this.cnt = cnt }
-
-        open fun network(network: String?): LinkNetworkStatsDOBuilder = apply { this.network = network }
-
-        open fun build(): LinkNetworkStatsDO = LinkNetworkStatsDO(id, fullShortUrl, date, cnt, network)
-
-        override fun toString(): String =
-            "LinkNetworkStatsDO.LinkNetworkStatsDOBuilder(id=$id, fullShortUrl=$fullShortUrl, date=$date, " +
-            "cnt=$cnt, network=$network)"
-    }
 }

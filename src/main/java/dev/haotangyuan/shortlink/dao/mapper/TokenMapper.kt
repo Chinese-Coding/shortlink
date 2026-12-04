@@ -6,5 +6,4 @@ import dev.haotangyuan.shortlink.dao.entity.TokenDO
 /**
  * Token Mapper
  */
-interface TokenMapper : BaseMapper<TokenDO> {
-}
+interface TokenMapper : BaseMapper<TokenDO>

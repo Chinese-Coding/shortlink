@@ -26,24 +26,6 @@ class UserFlowRiskControlConfiguration {
      */
     var maxAccessCount: Long? = null
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is UserFlowRiskControlConfiguration || !other.canEqual(this)) return false
-        return enable == other.enable &&
-            timeWindow == other.timeWindow &&
-            maxAccessCount == other.maxAccessCount
-    }
-
-    protected fun canEqual(other: Any?): Boolean = other is UserFlowRiskControlConfiguration
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (enable?.hashCode() ?: 43)
-        result = result * 59 + (timeWindow?.hashCode() ?: 43)
-        result = result * 59 + (maxAccessCount?.hashCode() ?: 43)
-        return result
-    }
-
     override fun toString(): String =
         "UserFlowRiskControlConfiguration(enable=$enable, timeWindow=$timeWindow, maxAccessCount=$maxAccessCount)"
 }

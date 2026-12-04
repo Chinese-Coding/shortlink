@@ -64,33 +64,4 @@ open class LinkBrowserStatsDO(
 
     override fun toString(): String =
         "LinkBrowserStatsDO(id=$id, fullShortUrl=$fullShortUrl, date=$date, cnt=$cnt, browser=$browser)"
-
-    companion object {
-        @JvmStatic
-        fun builder(): LinkBrowserStatsDOBuilder = LinkBrowserStatsDOBuilder()
-    }
-
-    open class LinkBrowserStatsDOBuilder internal constructor() {
-        private var id: Long? = null
-        private var fullShortUrl: String? = null
-        private var date: Date? = null
-        private var cnt: Int? = null
-        private var browser: String? = null
-
-        open fun id(id: Long?): LinkBrowserStatsDOBuilder = apply { this.id = id }
-
-        open fun fullShortUrl(fullShortUrl: String?): LinkBrowserStatsDOBuilder = apply { this.fullShortUrl = fullShortUrl }
-
-        open fun date(date: Date?): LinkBrowserStatsDOBuilder = apply { this.date = date }
-
-        open fun cnt(cnt: Int?): LinkBrowserStatsDOBuilder = apply { this.cnt = cnt }
-
-        open fun browser(browser: String?): LinkBrowserStatsDOBuilder = apply { this.browser = browser }
-
-        open fun build(): LinkBrowserStatsDO = LinkBrowserStatsDO(id, fullShortUrl, date, cnt, browser)
-
-        override fun toString(): String =
-            "LinkBrowserStatsDO.LinkBrowserStatsDOBuilder(id=$id, fullShortUrl=$fullShortUrl, date=$date, " +
-            "cnt=$cnt, browser=$browser)"
-    }
 }
