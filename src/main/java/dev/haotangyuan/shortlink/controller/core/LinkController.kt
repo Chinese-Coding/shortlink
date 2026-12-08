@@ -1,6 +1,8 @@
 package dev.haotangyuan.shortlink.controller.core
 
 import com.baomidou.mybatisplus.core.metadata.IPage
+import dev.haotangyuan.shortlink.common.biz.user.Permission
+import dev.haotangyuan.shortlink.common.biz.user.RequirePermission
 import dev.haotangyuan.shortlink.common.convention.result.Result
 import dev.haotangyuan.shortlink.common.convention.result.Results
 import dev.haotangyuan.shortlink.dto.req.LinkBatchCreateReqDTO
@@ -37,6 +39,7 @@ class LinkController(private val linkService: LinkService) {
      *
      * @return Result
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/v1/create")
     fun createLink(@RequestBody linkCreateReqDTO: LinkCreateReqDTO): Result<LinkCreateVO> =
         Results.success(linkService.createLink(linkCreateReqDTO))
@@ -44,6 +47,7 @@ class LinkController(private val linkService: LinkService) {
     /**
      * 批量创建短链接
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/v1/create/batch")
     fun batchCreateShortLink(
         @RequestBody linkBatchCreateReqDTO: LinkBatchCreateReqDTO,
@@ -56,6 +60,7 @@ class LinkController(private val linkService: LinkService) {
      * @param linkUpdateReqDTO 短链接更新请求参数
      * @return Result<Void>
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/v1/update")
     fun updateLink(@RequestBody linkUpdateReqDTO: LinkUpdateReqDTO): Result<Void> {
         linkService.updateLink(linkUpdateReqDTO)

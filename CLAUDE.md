@@ -82,7 +82,8 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 
 - 角色存在 `t_user.role`：`USER`（默认）和 `SUPER_ADMIN`。账号状态存在 `t_user.status`：0 正常，1 已禁用。
 - 超管接口全部在 `/api/short-link/admin/v1/super/` 下，只接受 Session Token，API Token 到不了这里。
-- `PermissionInterceptor` 只拦截该路径，默认拒绝：接口没标注 `@RequirePermission` 一律 403。代码里检查权限码，不检查角色。
+- `PermissionInterceptor` 注册两份：超管路径默认拒绝，接口没标注 `@RequirePermission` 一律 403；其他 `/api/short-link/admin/v1/**`、`/api/short-link/v1/**` 路径只检查标注了的接口。代码里检查权限码，不检查角色。
+- 超管只管理账号和审查短链接，不能管理自己的短链接：创建/修改短链接、分组写操作、回收站写操作、API Token 写操作都标注了 `Permission.OWN_LINK_MANAGE`，只有 `USER` 角色和匿名 `public` 用户拥有。新增这类写接口时必须加上该注解。
 - 首个超管不能通过注册产生，需要手工执行 SQL：`UPDATE t_user SET role = 'SUPER_ADMIN' WHERE username = '...';`
 - 注册和更新用户的请求 DTO 不能出现 `role`、`status` 字段（会被 `BeanUtil.toBean` 拷贝进 `UserDO` 造成提权），`RoleTest` 里有测试守卫。
 - 短链接状态 `enableStatus`：0 启用，1 回收站，2 管理员下架。状态 2 的链接所有者无法恢复或删除，但会出现在回收站列表里。

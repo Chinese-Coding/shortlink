@@ -10,13 +10,14 @@ import org.junit.jupiter.api.Test
 class RoleTest {
 
     @Test
-    fun normalUserHasNoCrossUserPermissions() {
-        assertTrue(Role.USER.permissions.isEmpty())
+    fun normalUserCanOnlyManageTheirOwnData() {
+        assertEquals(setOf(Permission.OWN_LINK_MANAGE), Role.USER.permissions)
     }
 
     @Test
-    fun superAdminHasEveryPermission() {
-        assertEquals(Permission.entries.toSet(), Role.SUPER_ADMIN.permissions)
+    fun superAdminHasEveryAdminPermissionButCannotManageOwnLinks() {
+        assertEquals(Permission.entries.toSet() - Permission.OWN_LINK_MANAGE, Role.SUPER_ADMIN.permissions)
+        assertFalse(Permission.OWN_LINK_MANAGE in Role.SUPER_ADMIN.permissions)
     }
 
     @Test

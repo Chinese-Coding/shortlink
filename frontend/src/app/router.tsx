@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { DashboardLayout } from "../components/layout/DashboardLayout";
+import { OwnerRoute } from "../components/layout/OwnerRoute";
 import { ProtectedRoute } from "../components/layout/ProtectedRoute";
 import { PublicLayout } from "../components/layout/PublicLayout";
 
@@ -39,45 +40,55 @@ const router = createBrowserRouter(
       HydrateFallback: RouteFallback,
       children: [
         {
-          index: true,
-          lazy: async () => ({
-            Component: (await import("../features/dashboard/DashboardPage")).DashboardPage,
-          }),
-        },
-        {
-          path: "groups",
-          lazy: async () => ({ Component: (await import("../features/groups/GroupsPage")).GroupsPage }),
-        },
-        {
-          path: "links",
-          lazy: async () => ({ Component: (await import("../features/links/LinksPage")).LinksPage }),
-        },
-        {
-          path: "links/create",
-          lazy: async () => ({
-            Component: (await import("../features/links/LinkCreatePage")).LinkCreatePage,
-          }),
-        },
-        {
-          path: "links/edit",
-          lazy: async () => ({ Component: (await import("../features/links/LinkEditPage")).LinkEditPage }),
-        },
-        {
-          path: "recycle",
-          lazy: async () => ({
-            Component: (await import("../features/recycle/RecycleBinPage")).RecycleBinPage,
-          }),
+          // 管理自己短链接的页面，只有普通用户能进；超管会被重定向到用户管理
+          element: <OwnerRoute />,
+          children: [
+            {
+              index: true,
+              lazy: async () => ({
+                Component: (await import("../features/dashboard/DashboardPage")).DashboardPage,
+              }),
+            },
+            {
+              path: "groups",
+              lazy: async () => ({ Component: (await import("../features/groups/GroupsPage")).GroupsPage }),
+            },
+            {
+              path: "links",
+              lazy: async () => ({ Component: (await import("../features/links/LinksPage")).LinksPage }),
+            },
+            {
+              path: "links/create",
+              lazy: async () => ({
+                Component: (await import("../features/links/LinkCreatePage")).LinkCreatePage,
+              }),
+            },
+            {
+              path: "links/edit",
+              lazy: async () => ({ Component: (await import("../features/links/LinkEditPage")).LinkEditPage }),
+            },
+            {
+              path: "recycle",
+              lazy: async () => ({
+                Component: (await import("../features/recycle/RecycleBinPage")).RecycleBinPage,
+              }),
+            },
+            {
+              path: "developer/token",
+              lazy: async () => ({
+                Component: (await import("../features/developer/TokensPage")).TokensPage,
+              }),
+            },
+            {
+              path: "ai-chat",
+              lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
+            },
+          ],
         },
         {
           path: "analytics",
           lazy: async () => ({
             Component: (await import("../features/analytics/AnalyticsPage")).AnalyticsPage,
-          }),
-        },
-        {
-          path: "developer/token",
-          lazy: async () => ({
-            Component: (await import("../features/developer/TokensPage")).TokensPage,
           }),
         },
         {
@@ -101,10 +112,6 @@ const router = createBrowserRouter(
           lazy: async () => ({
             Component: (await import("../features/super/AuditLogsPage")).AuditLogsPage,
           }),
-        },
-        {
-          path: "ai-chat",
-          lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
         },
       ],
     },

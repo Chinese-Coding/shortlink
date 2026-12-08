@@ -170,6 +170,7 @@ class UserServiceImplTest {
         val adminVO = service.getByUsername("alice")
         assertTrue(adminVO.role == "SUPER_ADMIN")
         assertTrue("user:disable" in adminVO.permissions)
+        assertTrue("own-link:manage" !in adminVO.permissions)
 
         val dirty = UserDO()
         dirty.username = "alice"
@@ -177,7 +178,7 @@ class UserServiceImplTest {
         `when`(userMapper.selectOne(any())).thenReturn(dirty)
         val dirtyVO = service.getByUsername("alice")
         assertTrue(dirtyVO.role == "USER")
-        assertTrue(dirtyVO.permissions.isEmpty())
+        assertTrue(dirtyVO.permissions == listOf("own-link:manage"))
     }
 
     @Test

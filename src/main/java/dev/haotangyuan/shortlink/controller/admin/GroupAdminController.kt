@@ -1,5 +1,7 @@
 package dev.haotangyuan.shortlink.controller.admin
 
+import dev.haotangyuan.shortlink.common.biz.user.Permission
+import dev.haotangyuan.shortlink.common.biz.user.RequirePermission
 import dev.haotangyuan.shortlink.common.convention.result.Result
 import dev.haotangyuan.shortlink.common.convention.result.Results
 import dev.haotangyuan.shortlink.dto.req.GroupSaveReqDTO
@@ -23,6 +25,7 @@ class GroupAdminController(private val groupService: GroupService) {
      * @param groupSaveReqDTO
      * @return
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/admin/v1/group")
     fun create(@RequestBody groupSaveReqDTO: GroupSaveReqDTO): Result<Void> {
         groupService.saveGroup(groupSaveReqDTO.name)
@@ -44,6 +47,7 @@ class GroupAdminController(private val groupService: GroupService) {
      * @param groupUpdateReqDTO
      * @return
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PutMapping("/api/short-link/admin/v1/group")
     fun updateGroup(@RequestBody groupUpdateReqDTO: GroupUpdateReqDTO): Result<Void> {
         groupService.updateGroup(groupUpdateReqDTO)
@@ -56,6 +60,7 @@ class GroupAdminController(private val groupService: GroupService) {
      * @param gid
      * @return
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @DeleteMapping("/api/short-link/admin/v1/group")
     fun deleteGroup(@RequestParam gid: String): Result<Void> {
         groupService.deleteGroup(gid)
@@ -68,6 +73,7 @@ class GroupAdminController(private val groupService: GroupService) {
      * @param groupSortReqDTOs
      * @return
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/admin/v1/group/sort")
     fun sortGroup(@RequestBody groupSortReqDTOs: MutableList<GroupSortReqDTO>): Result<Void> {
         groupService.sortGroup(groupSortReqDTOs)

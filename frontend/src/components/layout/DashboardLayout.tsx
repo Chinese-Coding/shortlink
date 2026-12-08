@@ -21,14 +21,17 @@ import { PERMISSION } from "../../api/types";
 import { useAuth } from "../../store/auth";
 import { cn } from "../../lib/cn";
 
-const navItems = [
-  { to: "/dashboard", label: "仪表板", icon: Home },
-  { to: "/dashboard/groups", label: "分组管理", icon: Boxes },
-  { to: "/dashboard/links", label: "链接管理", icon: LinkIcon },
-  { to: "/dashboard/recycle", label: "回收站", icon: Recycle },
+type NavItem = { to: string; label: string; icon: typeof Home; permission?: string };
+
+/** 没有 permission 的入口所有人可见；超管没有 OWN_LINK_MANAGE，看不到管理自己短链接的页面 */
+const navItems: NavItem[] = [
+  { to: "/dashboard", label: "仪表板", icon: Home, permission: PERMISSION.OWN_LINK_MANAGE },
+  { to: "/dashboard/groups", label: "分组管理", icon: Boxes, permission: PERMISSION.OWN_LINK_MANAGE },
+  { to: "/dashboard/links", label: "链接管理", icon: LinkIcon, permission: PERMISSION.OWN_LINK_MANAGE },
+  { to: "/dashboard/recycle", label: "回收站", icon: Recycle, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/analytics", label: "数据统计", icon: BarChart3 },
-  { to: "/dashboard/ai-chat", label: "AI 运营助手", icon: Sparkles },
-  { to: "/dashboard/developer/token", label: "开发者中心", icon: Code2 },
+  { to: "/dashboard/ai-chat", label: "AI 运营助手", icon: Sparkles, permission: PERMISSION.OWN_LINK_MANAGE },
+  { to: "/dashboard/developer/token", label: "开发者中心", icon: Code2, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/profile", label: "个人设置", icon: UserRound },
 ];
 
@@ -48,6 +51,7 @@ const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const visibleItems = navItems.filter((item) => !item.permission || hasPermission(item.permission));
   const visibleSuperItems = superNavItems.filter((item) => hasPermission(item.permission));
 
   async function handleLogout() {
@@ -62,7 +66,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="mt-1 truncate text-sm text-slate-500">{user?.realName || user?.username}</div>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {navItems.map((item) => (
+        {visibleItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

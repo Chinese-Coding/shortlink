@@ -96,6 +96,8 @@ export const LINK_STATUS = { ENABLED: 0, RECYCLED: 1, TAKEN_DOWN: 2 } as const;
 
 /** 权限码，与后端 Permission 枚举一致 */
 export const PERMISSION = {
+  /** 管理自己的短链接、分组、回收站和 API Token，只有普通用户拥有 */
+  OWN_LINK_MANAGE: "own-link:manage",
   USER_READ: "user:read",
   USER_DISABLE: "user:disable",
   USER_RESET_PASSWORD: "user:reset-password",
