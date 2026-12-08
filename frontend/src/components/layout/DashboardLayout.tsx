@@ -1,4 +1,5 @@
 import {
+  Ban,
   BarChart3,
   Boxes,
   Code2,
@@ -7,6 +8,8 @@ import {
   LogOut,
   Menu,
   Recycle,
+  ScrollText,
+  ShieldCheck,
   Sparkles,
   UserRound,
   X,
@@ -14,6 +17,7 @@ import {
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Button } from "../ui/Button";
+import { PERMISSION } from "../../api/types";
 import { useAuth } from "../../store/auth";
 import { cn } from "../../lib/cn";
 
@@ -28,9 +32,23 @@ const navItems = [
   { to: "/dashboard/profile", label: "个人设置", icon: UserRound },
 ];
 
+/** 超管入口按权限码展示，后端仍会对每个接口单独校验 */
+const superNavItems = [
+  { to: "/dashboard/super/users", label: "用户管理", icon: ShieldCheck, permission: PERMISSION.USER_READ },
+  { to: "/dashboard/super/links", label: "短链接审查", icon: Ban, permission: PERMISSION.LINK_READ_ALL },
+  { to: "/dashboard/super/audit-logs", label: "审计日志", icon: ScrollText, permission: PERMISSION.AUDIT_READ },
+];
+
+const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100",
+    isActive && "bg-blue-50 text-blue-700",
+  );
+
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const visibleSuperItems = superNavItems.filter((item) => hasPermission(item.permission));
 
   async function handleLogout() {
     await logout();
@@ -43,24 +61,30 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="text-lg font-semibold text-slate-950">ShortLink</div>
         <div className="mt-1 truncate text-sm text-slate-500">{user?.realName || user?.username}</div>
       </div>
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.to === "/dashboard"}
             onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100",
-                isActive && "bg-blue-50 text-blue-700",
-              )
-            }
+            className={navLinkClassName}
           >
             <item.icon className="h-4 w-4" />
             {item.label}
           </NavLink>
         ))}
+        {visibleSuperItems.length ? (
+          <>
+            <div className="px-3 pb-1 pt-4 text-xs font-medium text-slate-400">系统管理</div>
+            {visibleSuperItems.map((item) => (
+              <NavLink key={item.to} to={item.to} onClick={onNavigate} className={navLinkClassName}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </NavLink>
+            ))}
+          </>
+        ) : null}
       </nav>
       <div className="border-t border-slate-100 p-3">
         <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>

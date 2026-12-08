@@ -31,6 +31,7 @@ export function LinkCreatePage() {
   }, [form.gid, groupsQuery.data]);
 
   const createMutation = useMutation({
+    meta: { silentError: true },
     mutationFn: () =>
       adminApi.createLink({
         originUrl: form.originUrl.trim(),

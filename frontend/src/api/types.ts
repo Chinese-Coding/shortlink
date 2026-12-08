@@ -13,6 +13,10 @@ export type UserVO = {
   realName?: string;
   phone?: string;
   mail?: string;
+  /** USER 或 SUPER_ADMIN */
+  role?: string;
+  /** 当前角色拥有的权限码 */
+  permissions?: string[];
 };
 
 export type UserRegisterReq = {
@@ -83,6 +87,51 @@ export type LinkPageVO = {
   todayUv: number;
   todayUip: number;
   delTime?: number;
+  /** 0 启用，1 回收站，2 管理员下架 */
+  enableStatus?: number;
+};
+
+/** 短链接状态，与后端 t_link.enable_status 一致 */
+export const LINK_STATUS = { ENABLED: 0, RECYCLED: 1, TAKEN_DOWN: 2 } as const;
+
+/** 权限码，与后端 Permission 枚举一致 */
+export const PERMISSION = {
+  USER_READ: "user:read",
+  USER_DISABLE: "user:disable",
+  USER_RESET_PASSWORD: "user:reset-password",
+  LINK_READ_ALL: "link:read-all",
+  LINK_TAKEDOWN: "link:takedown",
+  AUDIT_READ: "audit:read",
+} as const;
+
+export type AdminUserVO = {
+  id: string;
+  username: string;
+  realName?: string;
+  role?: string;
+  /** 0 正常，1 已禁用 */
+  status?: number;
+  createTime?: string | number;
+};
+
+export type AdminLinkVO = {
+  gid: string;
+  fullShortUrl: string;
+  originUrl: string;
+  describe?: string;
+  enableStatus: number;
+  validDate?: string;
+  createTime?: string | number;
+};
+
+export type AdminAuditLogVO = {
+  id: string;
+  operatorName: string;
+  action: string;
+  targetType: string;
+  target: string;
+  detail?: string;
+  createTime?: string | number;
 };
 
 export type PageResult<T> = {
@@ -157,7 +206,7 @@ export type LinkStatsAccessRecordVO = {
   device?: string;
   locale?: string;
   visitorId?: string;
-  createTime?: string;
+  createTime?: string | number;
 };
 
 export type AiSession = {

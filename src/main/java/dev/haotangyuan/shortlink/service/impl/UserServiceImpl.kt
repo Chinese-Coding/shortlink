@@ -6,6 +6,7 @@ import cn.hutool.core.lang.UUID
 import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
 import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import dev.haotangyuan.shortlink.common.biz.user.Role
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_USER_REGISTER_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
@@ -74,6 +75,10 @@ class UserServiceImpl(
         val userDO: UserDO = baseMapper.selectOne(queryWrapper) ?: throw ClientException(USER_NULL)
         val result = UserVO()
         BeanUtils.copyProperties(userDO, result)
+        // 未知角色按普通用户处理，与 PermissionInterceptor 的判断保持一致
+        val role = Role.fromCode(userDO.role)
+        result.role = role.code
+        result.permissions = role.permissions.map { it.code }
         return result
     }
 

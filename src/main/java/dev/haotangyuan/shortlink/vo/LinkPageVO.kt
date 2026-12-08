@@ -106,6 +106,11 @@ open class LinkPageVO {
      */
     open var delTime: Long? = null
 
+    /**
+     * 启用状态：0 启用，1 回收站，2 管理员下架
+     */
+    open var enableStatus: Int? = null
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is LinkPageVO || !other.canEqual(this)) return false
@@ -126,7 +131,8 @@ open class LinkPageVO {
             todayPv == other.todayPv &&
             todayUv == other.todayUv &&
             todayUip == other.todayUip &&
-            delTime == other.delTime
+            delTime == other.delTime &&
+            enableStatus == other.enableStatus
     }
 
     protected open fun canEqual(other: Any?): Boolean = other is LinkPageVO
@@ -151,10 +157,11 @@ open class LinkPageVO {
         result = result * 59 + (todayUv?.hashCode() ?: 43)
         result = result * 59 + (todayUip?.hashCode() ?: 43)
         result = result * 59 + (delTime?.hashCode() ?: 43)
+        result = result * 59 + (enableStatus?.hashCode() ?: 43)
         return result
     }
 
     override fun toString(): String =
         "LinkPageVO(id=$id, domain=$domain, shortUri=$shortUri, fullShortUrl=$fullShortUrl, originUrl=$originUrl, gid=$gid, validDateType=$validDateType, validDate=$validDate, createTime=$createTime, " +
-            "describe=$describe, favicon=$favicon, totalPv=$totalPv, totalUv=$totalUv, totalUip=$totalUip, todayPv=$todayPv, todayUv=$todayUv, todayUip=$todayUip, delTime=$delTime)"
+            "describe=$describe, favicon=$favicon, totalPv=$totalPv, totalUv=$totalUv, totalUip=$totalUip, todayPv=$todayPv, todayUv=$todayUv, todayUip=$todayUip, delTime=$delTime, enableStatus=$enableStatus)"
 }

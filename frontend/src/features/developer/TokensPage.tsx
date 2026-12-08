@@ -23,6 +23,7 @@ export function TokensPage() {
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["tokens"] });
   const createMutation = useMutation({
+    meta: { silentError: true },
     mutationFn: () =>
       adminApi.createToken({
         name: form.name.trim(),

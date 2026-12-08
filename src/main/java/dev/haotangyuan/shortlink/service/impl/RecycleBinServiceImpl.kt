@@ -52,7 +52,9 @@ class RecycleBinServiceImpl(
         val queryWrapper = KtQueryWrapper(LinkDO::class.java)
             .eq(LinkDO::delFlag, 0)
             .`in`(LinkDO::gid, gidList)
-            .eq(LinkDO::enableStatus, 1)
+            // 被管理员下架的链接也放在回收站里展示，让所有者知道发生了什么；
+            // 恢复和删除只操作状态 1，所以下架的链接所有者仍然动不了
+            .`in`(LinkDO::enableStatus, listOf(1, 2))
             .orderByDesc(LinkDO::updateTime)
         val page = Page<LinkDO>(recycleBinLinkPageReqDTO.current, recycleBinLinkPageReqDTO.size)
         val resultPage = baseMapper.selectPage(page, queryWrapper)

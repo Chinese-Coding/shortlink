@@ -7,12 +7,14 @@ import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
+import { useConfirm } from "../../components/ui/Confirm";
 import { useToast } from "../../components/ui/Toast";
 import { buildGroupSortPayload } from "./sortGroups";
 
 export function GroupsPage() {
   const queryClient = useQueryClient();
   const { notify } = useToast();
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const groupsQuery = useQuery({ queryKey: ["groups"], queryFn: adminApi.getGroups });
   const groups = groupsQuery.data ?? [];
@@ -56,8 +58,14 @@ export function GroupsPage() {
     if (nextName?.trim()) updateMutation.mutate({ gid: group.gid, nextName: nextName.trim() });
   }
 
-  function remove(group: GroupVO) {
-    if (window.confirm(`删除分组「${group.name}」？`)) deleteMutation.mutate(group.gid);
+  async function remove(group: GroupVO) {
+    const ok = await confirm({
+      title: "删除分组",
+      message: `确定删除分组「${group.name}」？`,
+      confirmText: "删除",
+      danger: true,
+    });
+    if (ok !== null) deleteMutation.mutate(group.gid);
   }
 
   function move(index: number, offset: number) {
@@ -139,7 +147,7 @@ export function GroupsPage() {
                             variant="ghost"
                             className="h-8 w-8 px-0"
                             aria-label={`删除${group.name}`}
-                            onClick={() => remove(group)}
+                            onClick={() => void remove(group)}
                           >
                             <Trash2 className="h-4 w-4 text-red-600" />
                           </Button>

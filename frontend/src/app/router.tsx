@@ -85,6 +85,24 @@ const router = createBrowserRouter(
           lazy: async () => ({ Component: (await import("../features/profile/ProfilePage")).ProfilePage }),
         },
         {
+          path: "super/users",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperUsersPage")).SuperUsersPage,
+          }),
+        },
+        {
+          path: "super/links",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperLinksPage")).SuperLinksPage,
+          }),
+        },
+        {
+          path: "super/audit-logs",
+          lazy: async () => ({
+            Component: (await import("../features/super/AuditLogsPage")).AuditLogsPage,
+          }),
+        },
+        {
           path: "ai-chat",
           lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
         },
