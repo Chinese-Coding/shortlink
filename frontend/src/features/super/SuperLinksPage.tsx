@@ -172,7 +172,7 @@ function SuperLinksContent() {
                           </div>
                         </td>
                         <td className="py-3">
-                          <LinkStatusBadge status={link.enableStatus} />
+                          <LinkStatusBadge status={link.enableStatus} banned={link.banned} />
                         </td>
                         <td className="py-3 text-slate-500">{formatDateTime(link.createTime)}</td>
                         <td className="py-3">

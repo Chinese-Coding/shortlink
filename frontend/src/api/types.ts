@@ -124,6 +124,8 @@ export type AdminLinkVO = {
   enableStatus: number;
   validDate?: string;
   createTime?: string | number;
+  /** 所有者已被禁用，链接无法跳转（不改 enableStatus，单独标记） */
+  banned?: boolean;
 };
 
 export type AdminAuditLogVO = {
