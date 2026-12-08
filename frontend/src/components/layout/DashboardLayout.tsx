@@ -29,7 +29,8 @@ const navItems: NavItem[] = [
   { to: "/dashboard/groups", label: "分组管理", icon: Boxes, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/links", label: "链接管理", icon: LinkIcon, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/recycle", label: "回收站", icon: Recycle, permission: PERMISSION.OWN_LINK_MANAGE },
-  { to: "/dashboard/analytics", label: "数据统计", icon: BarChart3 },
+  // 超管看不到自己的统计（没有自己的短链接），改用“系统管理”下的全站统计
+  { to: "/dashboard/analytics", label: "数据统计", icon: BarChart3, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/ai-chat", label: "AI 运营助手", icon: Sparkles, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/developer/token", label: "开发者中心", icon: Code2, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/profile", label: "个人设置", icon: UserRound },
@@ -39,6 +40,7 @@ const navItems: NavItem[] = [
 const superNavItems = [
   { to: "/dashboard/super/users", label: "用户管理", icon: ShieldCheck, permission: PERMISSION.USER_READ },
   { to: "/dashboard/super/links", label: "短链接审查", icon: Ban, permission: PERMISSION.LINK_READ_ALL },
+  { to: "/dashboard/super/stats", label: "全站统计", icon: BarChart3, permission: PERMISSION.LINK_READ_ALL },
   { to: "/dashboard/super/audit-logs", label: "审计日志", icon: ScrollText, permission: PERMISSION.AUDIT_READ },
 ];
 

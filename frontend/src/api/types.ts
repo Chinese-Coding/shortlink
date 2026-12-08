@@ -225,3 +225,30 @@ export type AiMessage = {
   content: string;
   createTime: string;
 };
+
+/** 超管：全站热门短链接 */
+export type SiteTopLinkVO = {
+  fullShortUrl: string;
+  pv: number;
+  uv: number;
+  gid?: string;
+  /** 所有者，匿名创建的链接为 public */
+  username?: string;
+};
+
+/** 超管：全站统计 */
+export type SiteStatsVO = {
+  pv: number;
+  uv: number;
+  uip: number;
+  activeLinks: number;
+  userCount: number;
+  daily: LinkStatsDailyVO[];
+  hourStats: number[];
+  topLinks: SiteTopLinkVO[];
+  browserStats: RatioStat[];
+  osStats: RatioStat[];
+  deviceStats: RatioStat[];
+  networkStats: RatioStat[];
+  localeCnStats: RatioStat[];
+};

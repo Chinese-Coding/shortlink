@@ -80,16 +80,16 @@ const router = createBrowserRouter(
               }),
             },
             {
+              path: "analytics",
+              lazy: async () => ({
+                Component: (await import("../features/analytics/AnalyticsPage")).AnalyticsPage,
+              }),
+            },
+            {
               path: "ai-chat",
               lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
             },
           ],
-        },
-        {
-          path: "analytics",
-          lazy: async () => ({
-            Component: (await import("../features/analytics/AnalyticsPage")).AnalyticsPage,
-          }),
         },
         {
           path: "profile",
@@ -105,6 +105,18 @@ const router = createBrowserRouter(
           path: "super/links",
           lazy: async () => ({
             Component: (await import("../features/super/SuperLinksPage")).SuperLinksPage,
+          }),
+        },
+        {
+          path: "super/stats",
+          lazy: async () => ({
+            Component: (await import("../features/super/SiteStatsPage")).SiteStatsPage,
+          }),
+        },
+        {
+          path: "super/stats/detail",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperStatsDetailPage")).SuperStatsDetailPage,
           }),
         },
         {

@@ -35,6 +35,7 @@ import dev.haotangyuan.shortlink.vo.LinkStatsVO
 import org.springframework.stereotype.Service
 import java.util.Collections
 import java.util.stream.Collectors
+import kotlin.math.roundToInt
 
 /**
  * 访问统计接口实现层
@@ -54,12 +55,17 @@ class LinkStatsServiceImpl(
 ) : LinkStatsService {
 
     override fun oneShortLinkStats(linkStatsReqDTO: LinkStatsReqDTO): LinkStatsVO {
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(linkStatsReqDTO.gid))
+        return linkStatsWithoutOwnershipCheck(linkStatsReqDTO)
+    }
+
+    override fun linkStatsWithoutOwnershipCheck(linkStatsReqDTO: LinkStatsReqDTO): LinkStatsVO {
+        requireGid(linkStatsReqDTO.gid)
         linkStatsReqDTO.endDate =
             normalizeAndValidateEndDate(linkStatsReqDTO.startDate, linkStatsReqDTO.endDate)
         if (linkStatsReqDTO.enableStatus == null) {
             linkStatsReqDTO.enableStatus = 0
         }
-        groupOwnershipService.assertOwnedByCurrentUser(requireGid(linkStatsReqDTO.gid))
         val statsResult = linkAccessStatsMapper.listStatsByShortLink(linkStatsReqDTO)
         val listStatsByShortLink: List<LinkAccessStatsDO> =
             if (CollUtil.isEmpty(statsResult)) Collections.emptyList() else statsResult
@@ -77,9 +83,7 @@ class LinkStatsServiceImpl(
         listedLocaleByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
             val localeCNRespDTO = LinkStatsLocaleCNVO(
-                cnt = each.cnt,
-                locale = each.province,
-                ratio = actualRatio,
+                cnt = each.cnt, locale = each.province, ratio = actualRatio
             )
             localeCnStats.add(localeCNRespDTO)
         }
@@ -95,8 +99,7 @@ class LinkStatsServiceImpl(
         val listTopIpByShortLink = linkAccessLogsMapper.listTopIpByShortLink(linkStatsReqDTO)
         listTopIpByShortLink.forEach { each ->
             val statsTopIpRespDTO = LinkStatsTopIpVO(
-                ip = each["ip"]?.toString(),
-                cnt = Integer.parseInt(each["count"].toString()),
+                ip = each["ip"]?.toString(), cnt = Integer.parseInt(each["count"].toString())
             )
             topIpStats.add(statsTopIpRespDTO)
         }
@@ -115,9 +118,7 @@ class LinkStatsServiceImpl(
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, browserSum)
             val browserRespDTO = LinkStatsBrowserVO(
-                cnt = cnt,
-                browser = each["browser"]?.toString(),
-                ratio = actualRatio,
+                cnt = cnt, browser = each["browser"]?.toString(), ratio = actualRatio
             )
             browserStats.add(browserRespDTO)
         }
@@ -144,15 +145,11 @@ class LinkStatsServiceImpl(
         val actualOldRatio = calculateRatio(oldUserCnt, uvSum)
         val actualNewRatio = calculateRatio(newUserCnt, uvSum)
         val newUvRespDTO = LinkStatsUvVO(
-            uvType = "newUser",
-            cnt = newUserCnt,
-            ratio = actualNewRatio,
+            uvType = "newUser", cnt = newUserCnt, ratio = actualNewRatio
         )
         uvTypeStats.add(newUvRespDTO)
         val oldUvRespDTO = LinkStatsUvVO(
-            uvType = "oldUser",
-            cnt = oldUserCnt,
-            ratio = actualOldRatio,
+            uvType = "oldUser", cnt = oldUserCnt, ratio = actualOldRatio
         )
         uvTypeStats.add(oldUvRespDTO)
         // 访问设备类型详情
@@ -162,9 +159,7 @@ class LinkStatsServiceImpl(
         listDeviceStatsByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
             val deviceRespDTO = LinkStatsDeviceVO(
-                cnt = each.cnt,
-                device = each.device,
-                ratio = actualRatio,
+                cnt = each.cnt, device = each.device, ratio = actualRatio
             )
             deviceStats.add(deviceRespDTO)
         }
@@ -175,9 +170,7 @@ class LinkStatsServiceImpl(
         listNetworkStatsByShortLink.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
             val networkRespDTO = LinkStatsNetworkVO(
-                cnt = each.cnt,
-                network = each.network,
-                ratio = actualRatio,
+                cnt = each.cnt, network = each.network, ratio = actualRatio
             )
             networkStats.add(networkRespDTO)
         }
@@ -202,6 +195,13 @@ class LinkStatsServiceImpl(
         linkStatsAccessRecordReqDTO: LinkStatsAccessRecordReqDTO,
     ): IPage<LinkStatsAccessRecordVO> {
         groupOwnershipService.assertOwnedByCurrentUser(requireGid(linkStatsAccessRecordReqDTO.gid))
+        return linkAccessRecordWithoutOwnershipCheck(linkStatsAccessRecordReqDTO)
+    }
+
+    override fun linkAccessRecordWithoutOwnershipCheck(
+        linkStatsAccessRecordReqDTO: LinkStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO> {
+        requireGid(linkStatsAccessRecordReqDTO.gid)
         linkStatsAccessRecordReqDTO.endDate = normalizeAndValidateEndDate(
             linkStatsAccessRecordReqDTO.startDate, linkStatsAccessRecordReqDTO.endDate
         )
@@ -218,12 +218,16 @@ class LinkStatsServiceImpl(
     }
 
     override fun groupShortLinkStats(groupStatsReqDTO: GroupStatsReqDTO): LinkStatsVO {
+        groupOwnershipService.assertOwnedByCurrentUser(requireGid(groupStatsReqDTO.gid))
+        return groupStatsWithoutOwnershipCheck(groupStatsReqDTO)
+    }
+
+    override fun groupStatsWithoutOwnershipCheck(groupStatsReqDTO: GroupStatsReqDTO): LinkStatsVO {
+        requireGid(groupStatsReqDTO.gid)
         groupStatsReqDTO.endDate = normalizeAndValidateEndDate(
             groupStatsReqDTO.startDate, groupStatsReqDTO.endDate
         )
-        groupOwnershipService.assertOwnedByCurrentUser(requireGid(groupStatsReqDTO.gid))
-        val listStatsByGroup: List<LinkAccessStatsDO> =
-            linkAccessStatsMapper.listStatsByGroup(groupStatsReqDTO) ?: Collections.emptyList()
+        val listStatsByGroup: List<LinkAccessStatsDO> = linkAccessStatsMapper.listStatsByGroup(groupStatsReqDTO)
 
         val aggregateStats = linkAccessLogsMapper.findPvUvUidStatsByGroup(groupStatsReqDTO) ?: LinkAccessStatsDO()
         val totalPv = aggregateStats.pv ?: 0
@@ -240,9 +244,7 @@ class LinkStatsServiceImpl(
         listedLocaleByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, localeCnSum)
             val localeCNRespDTO = LinkStatsLocaleCNVO(
-                cnt = each.cnt,
-                locale = each.province,
-                ratio = actualRatio,
+                cnt = each.cnt, locale = each.province, ratio = actualRatio
             )
             localeCnStats.add(localeCNRespDTO)
         }
@@ -260,8 +262,7 @@ class LinkStatsServiceImpl(
         val listTopIpByGroup = linkAccessLogsMapper.listTopIpByGroup(groupStatsReqDTO)
         listTopIpByGroup.forEach { each ->
             val statsTopIpRespDTO = LinkStatsTopIpVO(
-                ip = each["ip"]?.toString(),
-                cnt = Integer.parseInt(each["count"].toString()),
+                ip = each["ip"]?.toString(), cnt = Integer.parseInt(each["count"].toString())
             )
             topIpStats.add(statsTopIpRespDTO)
         }
@@ -282,9 +283,7 @@ class LinkStatsServiceImpl(
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, browserSum)
             val browserRespDTO = LinkStatsBrowserVO(
-                cnt = cnt,
-                browser = each["browser"]?.toString(),
-                ratio = actualRatio,
+                cnt = cnt, browser = each["browser"]?.toString(), ratio = actualRatio
             )
             browserStats.add(browserRespDTO)
         }
@@ -296,9 +295,7 @@ class LinkStatsServiceImpl(
             val cnt = Integer.parseInt(each["count"].toString())
             val actualRatio = calculateRatio(cnt, osSum)
             val osRespDTO = LinkStatsOsVO(
-                cnt = cnt,
-                os = each["os"]?.toString(),
-                ratio = actualRatio,
+                cnt = cnt, os = each["os"]?.toString(), ratio = actualRatio
             )
             osStats.add(osRespDTO)
         }
@@ -309,9 +306,7 @@ class LinkStatsServiceImpl(
         listDeviceStatsByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, deviceSum)
             val deviceRespDTO = LinkStatsDeviceVO(
-                cnt = each.cnt,
-                device = each.device,
-                ratio = actualRatio,
+                cnt = each.cnt, device = each.device, ratio = actualRatio
             )
             deviceStats.add(deviceRespDTO)
         }
@@ -322,9 +317,7 @@ class LinkStatsServiceImpl(
         listNetworkStatsByGroup.forEach { each ->
             val actualRatio = calculateRatio(each.cnt ?: 0, networkSum)
             val networkRespDTO = LinkStatsNetworkVO(
-                cnt = each.cnt,
-                network = each.network,
-                ratio = actualRatio,
+                cnt = each.cnt, network = each.network, ratio = actualRatio
             )
             networkStats.add(networkRespDTO)
         }
@@ -349,6 +342,13 @@ class LinkStatsServiceImpl(
         groupStatsAccessRecordReqDTO: GroupStatsAccessRecordReqDTO,
     ): IPage<LinkStatsAccessRecordVO> {
         groupOwnershipService.assertOwnedByCurrentUser(requireGid(groupStatsAccessRecordReqDTO.gid))
+        return groupAccessRecordWithoutOwnershipCheck(groupStatsAccessRecordReqDTO)
+    }
+
+    override fun groupAccessRecordWithoutOwnershipCheck(
+        groupStatsAccessRecordReqDTO: GroupStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO> {
+        requireGid(groupStatsAccessRecordReqDTO.gid)
         groupStatsAccessRecordReqDTO.endDate = normalizeAndValidateEndDate(
             groupStatsAccessRecordReqDTO.startDate, groupStatsAccessRecordReqDTO.endDate
         )
@@ -365,14 +365,12 @@ class LinkStatsServiceImpl(
     private fun requireGid(gid: String?): String = gid ?: throw ClientException("分组标识为空")
 
     private fun buildDailyStats(
-        startDate: String?,
-        endDate: String?,
-        stats: List<LinkAccessStatsDO>,
+        startDate: String?, endDate: String?, stats: List<LinkAccessStatsDO>
     ): MutableList<LinkStatsAccessDailyVO> {
         val statsByDate = stats.stream()
             .filter { each -> each.date != null }
             .collect(
-                Collectors.toMap<LinkAccessStatsDO, String, LinkAccessStatsDO>(
+                Collectors.toMap(
                     { each -> DateUtil.formatDate(each.date) },
                     { each -> each },
                     { first, _ -> first },
@@ -432,6 +430,6 @@ class LinkStatsServiceImpl(
         if (sum == 0) {
             return 0.0
         }
-        return Math.round(cnt.toDouble() / sum * 100.0) / 100.0
+        return (cnt.toDouble() / sum * 100.0).roundToInt() / 100.0
     }
 }

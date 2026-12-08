@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, RotateCcw } from "lucide-react";
+import { Ban, BarChart3, RotateCcw } from "lucide-react";
 import { FormEvent, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { superApi } from "../../api/super";
 import { LINK_STATUS, PERMISSION, type AdminLinkVO } from "../../api/types";
-import { Button } from "../../components/ui/Button";
+import { Button, buttonClassName } from "../../components/ui/Button";
 import { Card, CardContent } from "../../components/ui/Card";
 import { useConfirm } from "../../components/ui/Confirm";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -27,6 +27,13 @@ export function SuperLinksPage() {
       <SuperLinksContent />
     </RequirePermission>
   );
+}
+
+/** 统计详情页地址；按用户查询时带上用户名，详情页用它显示所有者和返回链接 */
+function statsDetailPath(link: AdminLinkVO, target: { type: TargetType; value: string }) {
+  const params = new URLSearchParams({ fullShortUrl: link.fullShortUrl });
+  if (target.type === "username") params.set("username", target.value);
+  return `/dashboard/super/stats/detail?${params.toString()}`;
 }
 
 /** 从 URL 读取当前查询对象，username 和 gid 只取一个 */
@@ -176,7 +183,15 @@ function SuperLinksContent() {
                         </td>
                         <td className="py-3 text-slate-500">{formatDateTime(link.createTime)}</td>
                         <td className="py-3">
-                          <div className="flex justify-end">
+                          <div className="flex justify-end gap-2">
+                            <Link
+                              to={statsDetailPath(link, target)}
+                              className={buttonClassName("ghost", "h-10 w-10 px-0")}
+                              aria-label="查看统计"
+                              title="查看统计"
+                            >
+                              <BarChart3 className="h-4 w-4" />
+                            </Link>
                             {canTakedown && link.enableStatus === LINK_STATUS.TAKEN_DOWN ? (
                               <Button variant="secondary" disabled={pending} onClick={() => void restore(link)}>
                                 <RotateCcw className="h-4 w-4" />

@@ -28,6 +28,21 @@ describe("superApi", () => {
     );
   });
 
+  it("builds site and per-link stats URLs without a gid for links", async () => {
+    vi.mocked(fetch).mockImplementation(async () => ok({}));
+
+    await superApi.getSiteStats("2026-12-01 00:00:00", "2026-12-07 23:59:59");
+    await superApi.getLinkStats("127.0.0.1:8068/abc", "2026-12-01 00:00:00", "2026-12-07 23:59:59");
+
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(
+      "/api/short-link/admin/v1/super/stats/site?startDate=2026-12-01+00%3A00%3A00&endDate=2026-12-07+23%3A59%3A59",
+    );
+    // gid 由后端根据短链接反查，前端不传
+    expect(vi.mocked(fetch).mock.calls[1][0]).toBe(
+      "/api/short-link/admin/v1/super/stats/link?fullShortUrl=127.0.0.1%3A8068%2Fabc&startDate=2026-12-01+00%3A00%3A00&endDate=2026-12-07+23%3A59%3A59",
+    );
+  });
+
   it("encodes the username in user action paths", async () => {
     vi.mocked(fetch).mockImplementation(async () => ok(null));
 

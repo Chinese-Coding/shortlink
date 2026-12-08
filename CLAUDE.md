@@ -87,6 +87,7 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 - 首个超管不能通过注册产生，需要手工执行 SQL：`UPDATE t_user SET role = 'SUPER_ADMIN' WHERE username = '...';`
 - 注册和更新用户的请求 DTO 不能出现 `role`、`status` 字段（会被 `BeanUtil.toBean` 拷贝进 `UserDO` 造成提权），`RoleTest` 里有测试守卫。
 - 短链接状态 `enableStatus`：0 启用，1 回收站，2 管理员下架。状态 2 的链接所有者无法恢复或删除，但会出现在回收站列表里。
+- 超管统计接口在 `/super/stats/` 下（`SiteStatsController`，要求 `link:read-all`）：全站统计只查统计表和访问日志表，不 JOIN `t_link`，避免分片广播；查看任意分组或短链接的统计调用 `LinkStatsService` 的 `*WithoutOwnershipCheck` 方法，这些方法不校验归属，普通业务代码不能用。
 - `GET /user/{username}` 返回 `role` 和 `permissions`，前端按权限码显示超管页面（`frontend/src/features/super/`），真正的校验仍在后端。
 - 禁用用户不改链接状态，而是把其分组 gid 写进 Redis 集合 `short-link:banned-gids` 并清跳转缓存；`restoreUrl` 读库时检查该集合。启用用户时从集合移除。
 

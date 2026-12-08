@@ -50,4 +50,23 @@ interface LinkStatsService {
     fun groupShortLinkStatsAccessRecord(
         groupStatsAccessRecordReqDTO: GroupStatsAccessRecordReqDTO,
     ): IPage<LinkStatsAccessRecordVO>
+
+    // 以下四个方法不做分组归属校验，只给已经在别处授权过的调用方使用
+    // （超管统计接口，要求 link:read-all 权限）。普通业务代码必须用上面带校验的方法。
+
+    /** 单条短链接统计，不校验归属 */
+    fun linkStatsWithoutOwnershipCheck(linkStatsReqDTO: LinkStatsReqDTO): LinkStatsVO
+
+    /** 单条短链接访问记录，不校验归属 */
+    fun linkAccessRecordWithoutOwnershipCheck(
+        linkStatsAccessRecordReqDTO: LinkStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO>
+
+    /** 分组统计，不校验归属 */
+    fun groupStatsWithoutOwnershipCheck(groupStatsReqDTO: GroupStatsReqDTO): LinkStatsVO
+
+    /** 分组访问记录，不校验归属 */
+    fun groupAccessRecordWithoutOwnershipCheck(
+        groupStatsAccessRecordReqDTO: GroupStatsAccessRecordReqDTO,
+    ): IPage<LinkStatsAccessRecordVO>
 }
