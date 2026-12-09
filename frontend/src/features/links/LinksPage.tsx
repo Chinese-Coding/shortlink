@@ -1,24 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, ExternalLink, Pencil, Plus, Recycle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { adminApi } from "../../api/admin";
 import type { LinkPageVO } from "../../api/types";
 import { Button, buttonClassName } from "../../components/ui/Button";
 import { Card, CardContent } from "../../components/ui/Card";
+import { useConfirm } from "../../components/ui/Confirm";
 import { CopyButton } from "../../components/ui/CopyButton";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
+import { Pager } from "../../components/ui/Pager";
+import { QueryState } from "../../components/ui/QueryState";
 import { Select } from "../../components/ui/Select";
 import { useToast } from "../../components/ui/Toast";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { toAbsoluteShortUrl } from "../../lib/shortUrl";
 
 export function LinksPage() {
   const queryClient = useQueryClient();
   const { notify } = useToast();
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedGid = searchParams.get("gid") ?? "";
   const page = Number(searchParams.get("page") ?? "1");
   const keyword = searchParams.get("q") ?? "";
+  // 输入框用本地状态，停止输入 300ms 后才写进 URL 并触发查询
+  const [keywordInput, setKeywordInput] = useState(keyword);
+  const debouncedKeyword = useDebouncedValue(keywordInput.trim());
 
   const groupsQuery = useQuery({ queryKey: ["groups"], queryFn: adminApi.getGroups });
   const groups = groupsQuery.data ?? [];
@@ -39,12 +47,28 @@ export function LinksPage() {
     },
   });
 
+  useEffect(() => {
+    if (debouncedKeyword !== keyword) updateParam("q", debouncedKeyword);
+    // 只在防抖后的值变化时同步，updateParam 每次渲染都会重建，不放进依赖
+  }, [debouncedKeyword]);
+
+  async function moveToRecycleBin(link: LinkPageVO) {
+    const ok = await confirm({
+      title: "移入回收站",
+      message: `移入回收站后「${link.fullShortUrl}」会停止跳转，之后可以在回收站恢复。`,
+      confirmText: "移入回收站",
+      danger: true,
+    });
+    if (ok !== null) recycleMutation.mutate(link);
+  }
+
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.set("page", "1");
-    setSearchParams(next);
+    // 搜索词变化不额外产生浏览历史
+    setSearchParams(next, { replace: key === "q" });
   }
 
   return (
@@ -70,8 +94,8 @@ export function LinksPage() {
               ))}
             </Select>
             <Input
-              value={keyword}
-              onChange={(event) => updateParam("q", event.target.value)}
+              value={keywordInput}
+              onChange={(event) => setKeywordInput(event.target.value)}
               placeholder="搜索短链接、原始链接或描述"
             />
           </div>
@@ -140,7 +164,8 @@ export function LinksPage() {
                               variant="ghost"
                               className="h-10 w-10 px-0"
                               aria-label="移入回收站"
-                              onClick={() => recycleMutation.mutate(link)}
+                              disabled={recycleMutation.isPending}
+                              onClick={() => void moveToRecycleBin(link)}
                             >
                               <Recycle className="h-4 w-4 text-red-600" />
                             </Button>
@@ -152,28 +177,20 @@ export function LinksPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-4 flex items-center justify-between text-sm text-slate-500">
-                <span>共 {linkPage?.total ?? 0} 条</span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    disabled={page <= 1}
-                    onClick={() => updateParam("page", String(page - 1))}
-                  >
-                    上一页
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={page >= (linkPage?.pages ?? 1)}
-                    onClick={() => updateParam("page", String(page + 1))}
-                  >
-                    下一页
-                  </Button>
-                </div>
-              </div>
+              <Pager
+                page={page}
+                pages={linkPage?.pages}
+                total={linkPage?.total}
+                onChange={(next) => updateParam("page", String(next))}
+              />
             </>
           ) : (
-            <EmptyState title={linksQuery.isLoading ? "正在加载链接" : "暂无链接"} />
+            <QueryState
+              isLoading={groupsQuery.isLoading || linksQuery.isLoading}
+              error={groupsQuery.error ?? linksQuery.error}
+              onRetry={() => void (groupsQuery.error ? groupsQuery.refetch() : linksQuery.refetch())}
+              emptyText={keyword ? "没有匹配的链接" : "暂无链接"}
+            />
           )}
         </CardContent>
       </Card>

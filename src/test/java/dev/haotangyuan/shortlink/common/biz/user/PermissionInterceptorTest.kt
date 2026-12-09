@@ -25,12 +25,17 @@ class PermissionInterceptorTest {
     }
 
     private val userMapper: UserMapper = mock(UserMapper::class.java)
-    private val interceptor = PermissionInterceptor(userMapper)
+    private val interceptor = PermissionInterceptor(userMapper, defaultDeny = true)
+    private val businessInterceptor = PermissionInterceptor(userMapper, defaultDeny = false)
 
-    /** 模拟超管路径下的两个接口：一个标注了权限，一个忘了标注 */
+    /** 模拟几个接口：超管接口、普通用户写接口、没有标注权限的接口 */
     class DummyController {
         @RequirePermission(Permission.USER_READ)
         fun guarded() {
+        }
+
+        @RequirePermission(Permission.OWN_LINK_MANAGE)
+        fun ownLinkWrite() {
         }
 
         fun unguarded() {
@@ -51,9 +56,12 @@ class PermissionInterceptorTest {
         this.status = status
     }
 
-    private fun call(method: String): Pair<Boolean, MockHttpServletResponse> {
+    private fun call(
+        method: String,
+        target: PermissionInterceptor = interceptor,
+    ): Pair<Boolean, MockHttpServletResponse> {
         val response = MockHttpServletResponse()
-        val allowed = interceptor.preHandle(MockHttpServletRequest(), response, handler(method))
+        val allowed = target.preHandle(MockHttpServletRequest(), response, handler(method))
         return allowed to response
     }
 
@@ -115,6 +123,45 @@ class PermissionInterceptorTest {
         UserContext.setUsername(PUBLIC_USERNAME)
         assertFalse(call("guarded").first)
 
+        verify(userMapper, never()).selectOne(any())
+    }
+
+    @Test
+    fun businessPathsLetUnannotatedEndpointsThroughWithoutQueryingTheDatabase() {
+        UserContext.setUsername("alice")
+
+        assertTrue(call("unguarded", businessInterceptor).first)
+
+        verify(userMapper, never()).selectOne(any())
+    }
+
+    @Test
+    fun normalUserCanManageOwnLinksButSuperAdminCannot() {
+        UserContext.setUsername("alice")
+        `when`(userMapper.selectOne(any())).thenReturn(user("USER"))
+        assertTrue(call("ownLinkWrite", businessInterceptor).first)
+
+        `when`(userMapper.selectOne(any())).thenReturn(user("SUPER_ADMIN"))
+        val (allowed, response) = call("ownLinkWrite", businessInterceptor)
+        assertFalse(allowed)
+        assertEquals(403, response.status)
+    }
+
+    @Test
+    fun disabledNormalUserCannotManageOwnLinks() {
+        UserContext.setUsername("alice")
+        `when`(userMapper.selectOne(any())).thenReturn(user("USER", status = 1))
+
+        assertFalse(call("ownLinkWrite", businessInterceptor).first)
+    }
+
+    @Test
+    fun publicUserCanCreateLinksButCannotCallAdminEndpoints() {
+        UserContext.setUsername(PUBLIC_USERNAME)
+
+        assertTrue(call("ownLinkWrite", businessInterceptor).first)
+        assertFalse(call("guarded").first)
+        // public 不是真实账号，不查库
         verify(userMapper, never()).selectOne(any())
     }
 

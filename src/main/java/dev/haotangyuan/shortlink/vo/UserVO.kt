@@ -38,6 +38,16 @@ open class UserVO {
      */
     open var mail: String? = null
 
+    /**
+     * 角色：USER 或 SUPER_ADMIN，前端据此决定是否展示超管入口
+     */
+    open var role: String? = null
+
+    /**
+     * 当前角色拥有的权限码，前端按权限码而不是角色控制按钮
+     */
+    open var permissions: List<String> = emptyList()
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is UserVO || !other.canEqual(this)) return false
@@ -45,7 +55,9 @@ open class UserVO {
             username == other.username &&
             realName == other.realName &&
             phone == other.phone &&
-            mail == other.mail
+            mail == other.mail &&
+            role == other.role &&
+            permissions == other.permissions
     }
 
     protected open fun canEqual(other: Any?): Boolean = other is UserVO
@@ -57,9 +69,11 @@ open class UserVO {
         result = result * 59 + (realName?.hashCode() ?: 43)
         result = result * 59 + (phone?.hashCode() ?: 43)
         result = result * 59 + (mail?.hashCode() ?: 43)
+        result = result * 59 + (role?.hashCode() ?: 43)
+        result = result * 59 + permissions.hashCode()
         return result
     }
 
     override fun toString(): String =
-        "UserVO(id=$id, username=$username, realName=$realName, phone=$phone, mail=$mail)"
+        "UserVO(id=$id, username=$username, realName=$realName, phone=$phone, mail=$mail, role=$role, permissions=$permissions)"
 }

@@ -151,6 +151,37 @@ class UserServiceImplTest {
     }
 
     @Test
+    fun profileExposesRoleAndPermissionsAndTreatsUnknownRoleAsUser() {
+        val userMapper = mock(UserMapper::class.java)
+        val service = UserServiceImpl(
+            mockBloomFilter(),
+            mock(RedissonClient::class.java),
+            mock(StringRedisTemplate::class.java),
+            mock(GroupService::class.java),
+            mock(GroupMapper::class.java),
+        )
+        ReflectionTestUtils.setField(service, "baseMapper", userMapper)
+        UserContext.setUsername("alice")
+
+        val admin = UserDO()
+        admin.username = "alice"
+        admin.role = "SUPER_ADMIN"
+        `when`(userMapper.selectOne(any())).thenReturn(admin)
+        val adminVO = service.getByUsername("alice")
+        assertTrue(adminVO.role == "SUPER_ADMIN")
+        assertTrue("user:disable" in adminVO.permissions)
+        assertTrue("own-link:manage" !in adminVO.permissions)
+
+        val dirty = UserDO()
+        dirty.username = "alice"
+        dirty.role = "ROOT"
+        `when`(userMapper.selectOne(any())).thenReturn(dirty)
+        val dirtyVO = service.getByUsername("alice")
+        assertTrue(dirtyVO.role == "USER")
+        assertTrue(dirtyVO.permissions == listOf("own-link:manage"))
+    }
+
+    @Test
     fun updateDoesNotPersistAMaskedPhoneNumber() {
         val userMapper = mock(UserMapper::class.java)
         val service = UserServiceImpl(

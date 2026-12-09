@@ -12,6 +12,15 @@ export function formatTimestamp(ts?: number | string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 后端 Date 字段可能序列化成时间戳或字符串，两种都按本地时间展示 */
+export function formatDateTime(value?: number | string | null): string {
+  if (value == null || value === "") return "-";
+  if (typeof value === "number" || /^\d+$/.test(value)) return formatTimestamp(value);
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  return formatTimestamp(d.getTime());
+}
+
 export function endOfDay(value: string) {
   return value ? `${value} 23:59:59` : undefined;
 }

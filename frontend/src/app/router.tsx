@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { DashboardLayout } from "../components/layout/DashboardLayout";
+import { OwnerRoute } from "../components/layout/OwnerRoute";
 import { ProtectedRoute } from "../components/layout/ProtectedRoute";
 import { PublicLayout } from "../components/layout/PublicLayout";
 
@@ -39,54 +40,90 @@ const router = createBrowserRouter(
       HydrateFallback: RouteFallback,
       children: [
         {
-          index: true,
-          lazy: async () => ({
-            Component: (await import("../features/dashboard/DashboardPage")).DashboardPage,
-          }),
-        },
-        {
-          path: "groups",
-          lazy: async () => ({ Component: (await import("../features/groups/GroupsPage")).GroupsPage }),
-        },
-        {
-          path: "links",
-          lazy: async () => ({ Component: (await import("../features/links/LinksPage")).LinksPage }),
-        },
-        {
-          path: "links/create",
-          lazy: async () => ({
-            Component: (await import("../features/links/LinkCreatePage")).LinkCreatePage,
-          }),
-        },
-        {
-          path: "links/edit",
-          lazy: async () => ({ Component: (await import("../features/links/LinkEditPage")).LinkEditPage }),
-        },
-        {
-          path: "recycle",
-          lazy: async () => ({
-            Component: (await import("../features/recycle/RecycleBinPage")).RecycleBinPage,
-          }),
-        },
-        {
-          path: "analytics",
-          lazy: async () => ({
-            Component: (await import("../features/analytics/AnalyticsPage")).AnalyticsPage,
-          }),
-        },
-        {
-          path: "developer/token",
-          lazy: async () => ({
-            Component: (await import("../features/developer/TokensPage")).TokensPage,
-          }),
+          // 管理自己短链接的页面，只有普通用户能进；超管会被重定向到用户管理
+          element: <OwnerRoute />,
+          children: [
+            {
+              index: true,
+              lazy: async () => ({
+                Component: (await import("../features/dashboard/DashboardPage")).DashboardPage,
+              }),
+            },
+            {
+              path: "groups",
+              lazy: async () => ({ Component: (await import("../features/groups/GroupsPage")).GroupsPage }),
+            },
+            {
+              path: "links",
+              lazy: async () => ({ Component: (await import("../features/links/LinksPage")).LinksPage }),
+            },
+            {
+              path: "links/create",
+              lazy: async () => ({
+                Component: (await import("../features/links/LinkCreatePage")).LinkCreatePage,
+              }),
+            },
+            {
+              path: "links/edit",
+              lazy: async () => ({ Component: (await import("../features/links/LinkEditPage")).LinkEditPage }),
+            },
+            {
+              path: "recycle",
+              lazy: async () => ({
+                Component: (await import("../features/recycle/RecycleBinPage")).RecycleBinPage,
+              }),
+            },
+            {
+              path: "developer/token",
+              lazy: async () => ({
+                Component: (await import("../features/developer/TokensPage")).TokensPage,
+              }),
+            },
+            {
+              path: "analytics",
+              lazy: async () => ({
+                Component: (await import("../features/analytics/AnalyticsPage")).AnalyticsPage,
+              }),
+            },
+            {
+              path: "ai-chat",
+              lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
+            },
+          ],
         },
         {
           path: "profile",
           lazy: async () => ({ Component: (await import("../features/profile/ProfilePage")).ProfilePage }),
         },
         {
-          path: "ai-chat",
-          lazy: async () => ({ Component: (await import("../features/ai/AiChatPage")).AiChatPage }),
+          path: "super/users",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperUsersPage")).SuperUsersPage,
+          }),
+        },
+        {
+          path: "super/links",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperLinksPage")).SuperLinksPage,
+          }),
+        },
+        {
+          path: "super/stats",
+          lazy: async () => ({
+            Component: (await import("../features/super/SiteStatsPage")).SiteStatsPage,
+          }),
+        },
+        {
+          path: "super/stats/detail",
+          lazy: async () => ({
+            Component: (await import("../features/super/SuperStatsDetailPage")).SuperStatsDetailPage,
+          }),
+        },
+        {
+          path: "super/audit-logs",
+          lazy: async () => ({
+            Component: (await import("../features/super/AuditLogsPage")).AuditLogsPage,
+          }),
         },
       ],
     },

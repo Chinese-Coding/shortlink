@@ -32,6 +32,7 @@ export function ProfilePage() {
   }, [user]);
 
   const updateMutation = useMutation({
+    meta: { silentError: true },
     mutationFn: () =>
       adminApi.updateUser({
         username: form.username,

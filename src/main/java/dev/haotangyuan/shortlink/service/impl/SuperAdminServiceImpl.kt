@@ -127,6 +127,7 @@ class SuperAdminServiceImpl(
             .eq(LinkDO::delFlag, 0)
             .`in`(LinkDO::gid, gidList)
             .orderByDesc(LinkDO::updateTime)
+        val bannedGids = findBannedGids(gidList)
         return linkMapper.selectPage(Page(req.current, req.size), wrapper).convert { each ->
             AdminLinkVO(
                 gid = each.gid,
@@ -136,8 +137,23 @@ class SuperAdminServiceImpl(
                 enableStatus = each.enableStatus,
                 validDate = each.validDate,
                 createTime = each.createTime,
+                banned = each.gid in bannedGids,
             )
         }
+    }
+
+    /**
+     * 查出 gidList 中在封禁名单里的分组。一次 SMISMEMBER 查完，按用户查最多 20 个分组。
+     * Redis 读失败时按未封禁返回，只影响列表展示，不影响跳转时的封禁判断。
+     */
+    private fun findBannedGids(gidList: List<String>): Set<String> {
+        val flags = try {
+            stringRedisTemplate.opsForSet().isMember(BANNED_GID_KEY, *gidList.toTypedArray())
+        } catch (ex: Exception) {
+            log.error("Read banned gids error, gidList={}", gidList, ex)
+            null
+        } ?: return emptySet()
+        return flags.filterValues { it == true }.keys.map { it.toString() }.toSet()
     }
 
     override fun takedownLink(req: AdminLinkTakedownReqDTO) {

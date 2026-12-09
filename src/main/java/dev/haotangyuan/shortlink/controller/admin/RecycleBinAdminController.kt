@@ -1,6 +1,8 @@
 package dev.haotangyuan.shortlink.controller.admin
 
 import com.baomidou.mybatisplus.core.metadata.IPage
+import dev.haotangyuan.shortlink.common.biz.user.Permission
+import dev.haotangyuan.shortlink.common.biz.user.RequirePermission
 import dev.haotangyuan.shortlink.common.convention.result.Result
 import dev.haotangyuan.shortlink.common.convention.result.Results
 import dev.haotangyuan.shortlink.dto.req.RecycleBinLinkPageReqDTO
@@ -28,6 +30,7 @@ class RecycleBinAdminController(private val recycleBinService: RecycleBinService
      * @param recycleBinSaveReqDTO 回收站保存请求参数
      * @return 结果
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/admin/v1/recycle-bin/save")
     fun saveRecycledBin(@RequestBody recycleBinSaveReqDTO: RecycleBinSaveReqDTO): Result<Void> {
         recycleBinService.saveRecycledBin(recycleBinSaveReqDTO)
@@ -50,6 +53,7 @@ class RecycleBinAdminController(private val recycleBinService: RecycleBinService
      * @param recycleBinRestoreReqDTO 恢复请求参数
      * @return Result<Void>
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/admin/v1/recycle-bin/restore")
     fun restoreLink(@RequestBody recycleBinRestoreReqDTO: RecycleBinRestoreReqDTO): Result<Void> {
         recycleBinService.restoreLink(recycleBinRestoreReqDTO)
@@ -62,6 +66,7 @@ class RecycleBinAdminController(private val recycleBinService: RecycleBinService
      * @param recycleBinRemoveReqDTO 回收站移除请求参数
      * @return Result<Void>
      */
+    @RequirePermission(Permission.OWN_LINK_MANAGE)
     @PostMapping("/api/short-link/admin/v1/recycle-bin/remove")
     fun removeLink(@RequestBody recycleBinRemoveReqDTO: RecycleBinRemoveReqDTO): Result<Void> {
         recycleBinService.removeLink(recycleBinRemoveReqDTO)

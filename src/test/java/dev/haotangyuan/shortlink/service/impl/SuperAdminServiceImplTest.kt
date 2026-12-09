@@ -1,5 +1,7 @@
 package dev.haotangyuan.shortlink.service.impl
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page
+
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
@@ -250,6 +252,25 @@ class SuperAdminServiceImplTest {
         verify(linkMapper).update(entity.capture(), any())
         // 回到回收站(1)，而不是直接启用(0)
         assertEquals(1, entity.value.enableStatus)
+    }
+
+    @Test
+    fun pageLinksMarksLinksInBannedGroups() {
+        `when`(groupMapper.selectList(any())).thenReturn(listOf(
+            GroupDO().apply { gid = "g1" },
+            GroupDO().apply { gid = "g2" },
+        ))
+        `when`(setOps.isMember(BANNED_GID_KEY, "g1", "g2")).thenReturn(mapOf<Any, Boolean>("g1" to true, "g2" to false))
+        val page = Page<LinkDO>(1, 10)
+        page.records = listOf(
+            LinkDO(gid = "g1", fullShortUrl = "s/a", enableStatus = 0),
+            LinkDO(gid = "g2", fullShortUrl = "s/b", enableStatus = 0),
+        )
+        `when`(linkMapper.selectPage(any(), any())).thenReturn(page)
+
+        val records = service.pageLinks(AdminLinkPageReqDTO().apply { username = "alice" }).records
+
+        assertEquals(listOf(true, false), records.map { it.banned })
     }
 
     @Test

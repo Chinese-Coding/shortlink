@@ -12,6 +12,8 @@ type AuthContextValue = {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   checkAuth: () => Promise<boolean>;
+  /** 是否拥有某个权限码；只用于控制界面展示，真正的校验在后端 */
+  hasPermission: (permission: string) => boolean;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -93,6 +95,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(AUTH_CLEARED_EVENT, resetAuthState);
   }, [resetAuthState]);
 
+  const hasPermission = useCallback(
+    (permission: string) => Boolean(user?.permissions?.includes(permission)),
+    [user],
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -103,8 +110,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refreshUser,
       checkAuth,
+      hasPermission,
     }),
-    [checkAuth, login, logout, refreshUser, token, user, username],
+    [checkAuth, hasPermission, login, logout, refreshUser, token, user, username],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

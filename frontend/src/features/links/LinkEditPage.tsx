@@ -40,6 +40,7 @@ export function LinkEditPage() {
   }, [link]);
 
   const updateMutation = useMutation({
+    meta: { silentError: true },
     mutationFn: () =>
       adminApi.updateLink({
         originUrl: form.originUrl.trim(),
