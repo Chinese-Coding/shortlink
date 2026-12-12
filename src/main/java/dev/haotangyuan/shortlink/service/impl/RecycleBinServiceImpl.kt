@@ -6,7 +6,9 @@ import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
 import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
+import com.github.benmanes.caffeine.cache.Cache
 import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
+import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_IS_NULL_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
@@ -27,6 +29,8 @@ import org.springframework.stereotype.Service
 class RecycleBinServiceImpl(
     private val stringRedisTemplate: StringRedisTemplate,
     private val groupOwnershipService: GroupOwnershipVerifier,
+    // 短链接跳转目标 URL 本地缓存，移入回收站时要清掉当前实例上的条目
+    private val redirectCache: Cache<String, RedirectCacheEntry>,
 ) : ServiceImpl<LinkMapper, LinkDO>(), RecycleBinService {
 
     override fun saveRecycledBin(recycleBinSaveReqDTO: RecycleBinSaveReqDTO) {
@@ -44,6 +48,8 @@ class RecycleBinServiceImpl(
             throw ClientException("短链接记录不存在")
         }
         deleteCache(String.format(GOTO_SHORT_LINK_KEY, recycleBinSaveReqDTO.fullShortUrl))
+        // 只删 Redis 不够：本地 Caffeine 里的条目还在，链接会继续跳转到空闲过期为止
+        redirectCache.invalidate(recycleBinSaveReqDTO.fullShortUrl.orEmpty())
     }
 
     override fun pageRecycleBinLink(recycleBinLinkPageReqDTO: RecycleBinLinkPageReqDTO): IPage<LinkPageVO> {
