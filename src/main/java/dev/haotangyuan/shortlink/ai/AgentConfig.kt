@@ -38,10 +38,10 @@ class AgentConfig {
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun analyticsAgent(
         analyticsToolkit: Toolkit,
-        @Value("\${short-link.ai.api-key}") apiKey: String?,
-        @Value("\${short-link.ai.model-name}") modelName: String,
-        @Value("\${short-link.ai.base-url}") baseUrl: String,
-        @Value("\${short-link.ai.max-iters:10}") maxIters: Int,
+        @Value($$"${short-link.ai.api-key}") apiKey: String?,
+        @Value($$"${short-link.ai.model-name}") modelName: String,
+        @Value($$"${short-link.ai.base-url}") baseUrl: String,
+        @Value($$"${short-link.ai.max-iters:10}") maxIters: Int,
     ): ReActAgent? {
         if (apiKey.isNullOrBlank()) {
             log.warn(

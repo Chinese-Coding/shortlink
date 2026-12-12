@@ -12,8 +12,8 @@ class AiChatControllerConfigurationTest {
 
     private val contextRunner = ApplicationContextRunner()
         .withPropertyValues("short-link.ai.enabled=true")
-        .withBean(AiSessionService::class.java, Supplier { mock(AiSessionService::class.java) })
-        .withBean(ObjectMapper::class.java, Supplier { ObjectMapper() })
+        .withBean(AiSessionService::class.java, { mock(AiSessionService::class.java) })
+        .withBean(ObjectMapper::class.java, { ObjectMapper() })
         .withUserConfiguration(AiChatController::class.java)
 
     @Test

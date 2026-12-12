@@ -38,12 +38,6 @@ open class RedisKeyConstant {
         const val GOTO_IS_NULL_SHORT_LINK_KEY: String = "short-link:is-null:goto_%s"
 
         /**
-         * 短链接跳转锁前缀 key
-         * 格式：short-link:lock:goto:{fullShortUrl}
-         */
-        const val LOCK_GOTO_SHORT_LINK_KEY: String = "short-link:lock:goto:%s"
-
-        /**
          * 短链接修改分组 ID 锁前缀 Key
          * 格式：short-link:lock:update-gid:{fullShortUrl}
          */
@@ -88,12 +82,6 @@ open class RedisKeyConstant {
          * 格式：short-link:session:{token} -> username
          */
         const val SESSION_KEY: String = "short-link:session:%s"
-
-        /**
-         * Core API 访问令牌映射
-         * 明文映射（旧方案，逐步废弃）：short-link:api-token:{token} -> username
-         */
-        const val API_TOKEN_KEY_PREFIX: String = "short-link:api-token:%s"
 
         /**
          * Core API 访问令牌映射（哈希值）

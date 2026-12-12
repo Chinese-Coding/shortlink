@@ -9,7 +9,6 @@ import cn.hutool.crypto.digest.BCrypt
  */
 open class HashUtil {
     companion object {
-        private const val ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 
         /** BCrypt 密码加密 */
         @JvmStatic

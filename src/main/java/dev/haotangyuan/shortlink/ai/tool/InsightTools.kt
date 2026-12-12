@@ -12,6 +12,7 @@ import io.agentscope.core.tool.ToolParam
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.util.Date
+import kotlin.math.abs
 
 /**
  * AI 洞察分析工具
@@ -83,7 +84,7 @@ class InsightTools(
                         anomaly["date"] = curr.date
                         anomaly["detail"] = String.format(
                             "PV 从 %d 降至 %d（环比下降 %.1f%%）",
-                            prevPv, currPv, Math.abs(pvChange) * 100
+                            prevPv, currPv, abs(pvChange) * 100
                         )
                         anomaly["severity"] = if (pvChange < -0.7) "high" else "medium"
                         anomalies.add(anomaly)

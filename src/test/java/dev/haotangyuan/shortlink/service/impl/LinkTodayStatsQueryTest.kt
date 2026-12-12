@@ -34,7 +34,7 @@ class LinkTodayStatsQueryTest {
 
         assertEquals(emptyMap<String, LinkTodayStatsQuery.TodayStats>(), query.findByShortUrls(emptyList()))
 
-        verify(redisTemplate, never()).execute<List<*>>(any(), anyList<String>(), any<Any>())
+        verify(redisTemplate, never()).execute<List<*>>(any(), anyList(), any())
         verify(mapper, never()).listTodayPvByShortUrls(anyList(), anyNonNull<Date>())
     }
 
@@ -42,13 +42,13 @@ class LinkTodayStatsQueryTest {
     fun combinesDatabasePvAndRedisUvUipByListPosition() {
         val redisTemplate = mock(StringRedisTemplate::class.java)
         val mapper = mock(LinkAccessStatsMapper::class.java)
-        `when`(mapper.listTodayPvByShortUrls(anyList(), anyNonNull<Date>())).thenReturn(
+        `when`(mapper.listTodayPvByShortUrls(anyList(), anyNonNull())).thenReturn(
             listOf(LinkAccessStatsDO(
                 fullShortUrl = "s/one",
                 pv = 7,
             ))
         )
-        `when`(redisTemplate.execute<List<*>>(any(), anyList<String>(), eq("s/one,s/two")))
+        `when`(redisTemplate.execute<List<*>>(any(), anyList(), eq("s/one,s/two")))
             .thenReturn(listOf(11L, 12L), listOf(21L, 22L))
         val query = LinkTodayStatsQuery(redisTemplate, mapper, FIXED_CLOCK)
 
@@ -62,9 +62,9 @@ class LinkTodayStatsQueryTest {
     fun fallsBackToZeroWhenDataStoresAreUnavailable() {
         val redisTemplate = mock(StringRedisTemplate::class.java)
         val mapper = mock(LinkAccessStatsMapper::class.java)
-        `when`(mapper.listTodayPvByShortUrls(anyList(), anyNonNull<Date>()))
+        `when`(mapper.listTodayPvByShortUrls(anyList(), anyNonNull()))
             .thenThrow(IllegalStateException("db unavailable"))
-        `when`(redisTemplate.execute<List<*>>(any(), anyList<String>(), any<Any>()))
+        `when`(redisTemplate.execute<List<*>>(any(), anyList(), any()))
             .thenThrow(IllegalStateException("redis unavailable"))
         val query = LinkTodayStatsQuery(redisTemplate, mapper, FIXED_CLOCK)
 

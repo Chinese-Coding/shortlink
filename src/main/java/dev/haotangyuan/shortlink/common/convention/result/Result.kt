@@ -58,11 +58,6 @@ open class Result<T> : Serializable {
         return this
     }
 
-    open fun setRequestId(requestId: String?): Result<T> {
-        this.requestId = requestId
-        return this
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Result<*> || !other.canEqual(this)) return false

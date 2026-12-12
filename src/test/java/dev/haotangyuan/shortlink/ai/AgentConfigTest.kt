@@ -6,8 +6,8 @@ import io.agentscope.core.ReActAgent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.springframework.beans.factory.getBean
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
-import java.util.function.Supplier
 
 class AgentConfigTest {
 
@@ -19,15 +19,15 @@ class AgentConfigTest {
             "short-link.ai.base-url=http://localhost",
             "short-link.ai.max-iters=2"
         )
-        .withBean(StatsTools::class.java, Supplier { mock(StatsTools::class.java) })
-        .withBean(InsightTools::class.java, Supplier { mock(InsightTools::class.java) })
+        .withBean(StatsTools::class.java, { mock(StatsTools::class.java) })
+        .withBean(InsightTools::class.java, { mock(InsightTools::class.java) })
         .withUserConfiguration(AgentConfig::class.java)
 
     @Test
     fun createsAnIsolatedAgentForEachChatRequest() {
         contextRunner.run { context ->
-            val first = context.getBean(ReActAgent::class.java)
-            val second = context.getBean(ReActAgent::class.java)
+            val first = context.getBean<ReActAgent>()
+            val second = context.getBean<ReActAgent>()
 
             assertThat(first).isNotSameAs(second)
         }

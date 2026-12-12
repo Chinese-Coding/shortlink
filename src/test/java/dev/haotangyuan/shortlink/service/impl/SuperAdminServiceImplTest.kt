@@ -152,7 +152,7 @@ class SuperAdminServiceImplTest {
         // 不属于该用户的缓存不受影响
         assertEquals("http://ok.test", redirectCache.getIfPresent("s/other")?.originUrl)
         // 链接状态不改，解封时无需恢复
-        verify(linkMapper, never()).update(any<LinkDO>(), any())
+        verify(linkMapper, never()).update(any(), any())
     }
 
     @Test
@@ -201,7 +201,7 @@ class SuperAdminServiceImplTest {
     @Test
     fun takedownLinkEvictsRedisAndLocalCaches() {
         `when`(linkGotoMapper.selectOne(any())).thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = url))
-        `when`(linkMapper.update(any<LinkDO>(), any())).thenReturn(1)
+        `when`(linkMapper.update(any(), any())).thenReturn(1)
         redirectCache.put(url, entry("http://evil.test"))
 
         service.takedownLink(takedownReq())
@@ -219,7 +219,7 @@ class SuperAdminServiceImplTest {
     @Test
     fun takedownLinkCanBeRetriedWhenAlreadyTakenDown() {
         `when`(linkGotoMapper.selectOne(any())).thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = url))
-        `when`(linkMapper.update(any<LinkDO>(), any())).thenReturn(0)
+        `when`(linkMapper.update(any(), any())).thenReturn(0)
         `when`(linkMapper.selectCount(any())).thenReturn(1L)
 
         service.takedownLink(takedownReq())
@@ -231,7 +231,7 @@ class SuperAdminServiceImplTest {
     @Test
     fun takedownLinkFailsAndTouchesNoCacheWhenTheLinkDoesNotExist() {
         `when`(linkGotoMapper.selectOne(any())).thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = url))
-        `when`(linkMapper.update(any<LinkDO>(), any())).thenReturn(0)
+        `when`(linkMapper.update(any(), any())).thenReturn(0)
         `when`(linkMapper.selectCount(any())).thenReturn(0L)
         assertThrows(ClientException::class.java) { service.takedownLink(takedownReq()) }
 
@@ -244,7 +244,7 @@ class SuperAdminServiceImplTest {
     @Test
     fun restoreTakedownPutsTheLinkBackIntoTheOwnersRecycleBin() {
         `when`(linkGotoMapper.selectOne(any())).thenReturn(LinkGotoDO(gid = "g1", fullShortUrl = url))
-        `when`(linkMapper.update(any<LinkDO>(), any())).thenReturn(1)
+        `when`(linkMapper.update(any(), any())).thenReturn(1)
 
         service.restoreTakedownLink(takedownReq())
 

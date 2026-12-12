@@ -36,10 +36,10 @@ class RedisStreamConfiguration(
     private val linkStatsSaveConsumer: LinkStatsSaveConsumer,
 ) {
 
-    @field:Value("\${short-link.stats.consumer-count:0}")
+    @field:Value($$"${short-link.stats.consumer-count:0}")
     private var configuredConsumerCount: Int = 0
 
-    @field:Value("\${short-link.stats.consumer-instance-id:\${HOSTNAME:local}}")
+    @field:Value($$"${short-link.stats.consumer-instance-id:${HOSTNAME:local}}")
     private lateinit var consumerInstanceId: String
 
     private val consumeCounter = LongAdder()

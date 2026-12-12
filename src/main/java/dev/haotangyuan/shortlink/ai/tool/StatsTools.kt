@@ -196,7 +196,7 @@ class StatsTools(
             }
 
             // 按 PV 降序排序
-            comparison.sortWith { a, b -> Integer.compare(b["pv"] as Int, a["pv"] as Int) }
+            comparison.sortWith { a, b -> (b["pv"] as Int).compareTo(a["pv"] as Int) }
 
             val result = LinkedHashMap<String, Any?>()
             result["gid"] = gid
