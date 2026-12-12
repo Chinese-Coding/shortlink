@@ -1,7 +1,6 @@
 package dev.haotangyuan.shortlink.service.impl
 
 import cn.hutool.core.bean.BeanUtil
-import cn.hutool.core.collection.CollUtil
 import cn.hutool.core.lang.UUID
 import com.baomidou.mybatisplus.extension.kotlin.KtQueryWrapper
 import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
@@ -10,7 +9,6 @@ import dev.haotangyuan.shortlink.common.biz.user.Role
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_USER_REGISTER_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
-import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_GIDS_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
 import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.STATUS_DISABLED
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_DISABLED
@@ -20,7 +18,6 @@ import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_SAVE_ERROR
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_TOKEN_FAIL
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
-import dev.haotangyuan.shortlink.dao.entity.GroupDO
 import dev.haotangyuan.shortlink.dao.entity.UserDO
 import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
 import dev.haotangyuan.shortlink.dao.mapper.UserMapper
@@ -162,26 +159,17 @@ class UserServiceImpl(
         if (userDO.status == STATUS_DISABLED) {
             throw ClientException(USER_DISABLED)
         }
-        val sessionTtl = sessionTtlMinutes.toLong()
-        val hasLoginMap: Map<Any, Any> = stringRedisTemplate.opsForHash<Any, Any>().entries(USER_LOGIN_KEY + username)
-        if (CollUtil.isNotEmpty(hasLoginMap)) {
-            // 续期旧 token 的会话映射
-            val token = hasLoginMap.keys.firstOrNull()?.toString()
-                ?: throw ClientException("用户登录错误")
-            stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
-            stringRedisTemplate.expire(USER_LOGIN_KEY + username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
-            // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
-            refreshUserGidsIndex(username)
-            return UserLoginVO(token)
+        val ttl = Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES)
+        val loginKey = USER_LOGIN_KEY + username
+        // 已有未过期的会话就复用旧 token，否则生成新 token 并写入用户名 -> token 索引
+        val existingToken = stringRedisTemplate.opsForHash<Any, Any>().keys(loginKey).firstOrNull()?.toString()
+        val token = existingToken ?: UUID.randomUUID().toString().also {
+            stringRedisTemplate.opsForHash<Any, Any>().put(loginKey, it, "1")
         }
-        // 生成新 token，并同时写入会话映射与用户名 Hash 索引
-        val uuid = UUID.randomUUID().toString()
-        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, uuid), username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
-        stringRedisTemplate.opsForHash<Any, Any>().put(USER_LOGIN_KEY + username, uuid, "1")
-        stringRedisTemplate.expire(USER_LOGIN_KEY + username, Expiration.from(sessionTtl, TimeUnit.MINUTES))
-        // 刷新该用户 GID 正向索引集合 TTL（并补齐集合）
-        refreshUserGidsIndex(username)
-        return UserLoginVO(uuid)
+        // 写入（或续期）token -> 用户名的会话映射，并续期用户名 -> token 索引
+        stringRedisTemplate.opsForValue().set(String.format(SESSION_KEY, token), username, ttl)
+        stringRedisTemplate.expire(loginKey, ttl)
+        return UserLoginVO(token)
     }
 
     override fun checkLogin(username: String, token: String): Boolean? {
@@ -213,32 +201,6 @@ class UserServiceImpl(
             stringRedisTemplate.opsForHash<Any, Any>().delete(USER_LOGIN_KEY + actualUsername, token)
         } catch (ex: Exception) {
             logger.warn("Logout delete token index error, username={}", actualUsername, ex)
-        }
-    }
-
-    /**
-     * 刷新用户所有 gid 的反向索引 TTL（并纠偏 value）
-     */
-    private fun refreshUserGidsIndex(username: String) {
-        val queryWrapper = KtQueryWrapper(GroupDO::class.java)
-            .eq(GroupDO::username, username)
-            .eq(GroupDO::delFlag, 0)
-        try {
-            val groups: List<GroupDO>? = groupMapper.selectList(queryWrapper)
-            val setKey = String.format(USER_GIDS_KEY, username)
-            if (groups.isNullOrEmpty()) {
-                stringRedisTemplate.expire(setKey, Expiration.from(sessionTtlMinutes.toLong(), TimeUnit.MINUTES))
-                return
-            }
-            val keys = listOf(setKey)
-            val args = ArrayList<Any>()
-            args.add((sessionTtlMinutes * 60).toString())
-            for (groupDO in groups) {
-                groupDO.gid?.let { args.add(it) }
-            }
-            stringRedisTemplate.execute(USER_GIDS_REFRESH_SCRIPT, keys, *args.toTypedArray())
-        } catch (ex: Exception) {
-            logger.error("Refresh user_gids index error, username={}", username, ex)
         }
     }
 
