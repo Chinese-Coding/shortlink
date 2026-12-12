@@ -57,6 +57,11 @@ src/main/resources/static/app/
 benchmark/results/*/samples.jtl
 benchmark/results/*/dashboard/
 benchmark/results/*/resources.csv
+benchmark/results/**/samples.jtl
+benchmark/results/**/dashboard/
+benchmark/results/**/resources.csv
+benchmark/results/**/stream.csv
+benchmark/results/**/jmeter.log
 !benchmark/results/.gitkeep
 .claude/
 .codex/

@@ -171,10 +171,19 @@ Redis INCRBY → 批量取号段 → 仿射变换 y=(ai+b)mod62^6 → Base62 →
 
 ```bash
 # 热点跳转：100 个工作线程，以固定 900 req/s 持续 40 秒
-SHORT_URI=abc123 THREADS=100 TARGET_RPS=900 DURATION_SECONDS=40 ./scripts/run-benchmark.sh redirect
+# HOST_HEADER 必须和短链域名一致（Docker 默认 SHORTLINK_DOMAIN=localhost:8068），否则请求会全部跳到 /page/notfound
+SHORT_URI=abc123 HOST_HEADER=localhost:8068 THREADS=100 TARGET_RPS=900 DURATION_SECONDS=40 ./scripts/run-benchmark.sh redirect
 
 # 创建短链：固定 400 req/s；登录压测时可额外传入 AUTH_HEADER 和 GID
 THREADS=100 TARGET_RPS=400 DURATION_SECONDS=40 ./scripts/run-benchmark.sh create
+```
+
+阶梯压测会逐档运行，同时每秒采样容器资源和统计 Stream 的 pending/lag，然后生成图表：
+
+```bash
+HOST_HEADER=localhost:8068 SHORT_URI=abc123 OUTPUT_ROOT=benchmark/results/2026-12-07-rate ./scripts/run-rate-staircase.sh redirect
+OUTPUT_ROOT=benchmark/results/2026-12-07-rate ./scripts/run-rate-staircase.sh create
+python3 scripts/generate-rate-benchmark-charts.py benchmark/results/2026-12-07-rate "图表副标题"
 ```
 
 脚本优先使用本机 JMeter，没有安装时使用 Docker 镜像。每次结果保存到 `benchmark/results/<时间>-<场景>/`：`samples.jtl` 是原始样本，`dashboard/index.html` 是 JMeter HTML 报告。原始样本和 HTML 报告默认不提交 Git；发布 README 数据时应将它们归档到 Release/CI Artifact，并至少记录以下信息：
@@ -220,6 +229,37 @@ THREADS=100 TARGET_RPS=400 DURATION_SECONDS=40 ./scripts/run-benchmark.sh create
 测试环境：Apple M3 Pro（12 核）、18 GB 内存、macOS 26.5.1、Docker Desktop 29.5.2；应用容器使用 Java 21、`-Xms512m -Xmx1024m`，MySQL 8.0、Redis 7.0；压测端为宿主机 ARM 原生 JMeter 5.6.3。完整阶梯数据见 [summary.json](benchmark/results/2026-07-11-native-rate/summary.json)。
 
 > 结果解读：在当前单机环境和配置的限流边界内，创建链路稳定达到 500 req/s，热点跳转稳定达到 1,000 req/s，且错误率为 0；超过配置上限后约 6% 请求被限流拒绝，符合预期。该结果用于同环境版本对比，不代表独立压测机或生产集群的容量上限。
+
+### 2026-12-07 复测
+
+测试时间：2026-12-07。代码基线为 `e2a436b`，工作区 `dirty`（含 9 个未提交的统计、Stream 恢复相关改动）。应用、PostgreSQL 19.0、Redis 8.12.0 各一个实例，运行在 Docker 29.10.1 中，容器不限资源；应用使用 Temurin 25.0.5，`-Xms1024m -Xmx2048m -XX:+UseG1GC`。
+压测端是原生 JMeter 5.6.3，和服务在同一台机器上（Intel i9-14900K、125 GB 内存、Ubuntu 24.04.5）。限流保持默认配置。每档 100 个工作线程，10 秒爬升后稳定运行 30 秒，正式测试前已预热 JVM。
+
+| 场景 | 目标速率 | 实际吞吐 | 平均延迟 | P95 | P99 | 错误率 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 创建短链（稳定档） | 500 req/s | 501.6 req/s | 5.47 ms | 7 ms | 9 ms | 0% |
+| 创建短链（超过限流） | 550 req/s | 550.9 req/s | 13.05 ms | 24 ms | 25 ms | 6.39% |
+| 热点跳转（稳定档） | 1,000 req/s | 1,001.0 req/s | 1.17 ms | 2 ms | 2 ms | 0% |
+| 热点跳转（超过限流） | 1,100 req/s | 1,099.5 req/s | 2.70 ms | 6 ms | 6 ms | 6.22% |
+
+![2026-12-07 固定请求率阶梯压测](benchmark/results/2026-12-07-rate/rate-staircase.png)
+
+![2026-12-07 阶梯压测资源观测](benchmark/results/2026-12-07-rate/rate-resources.png)
+
+完整阶梯数据见 [summary.json](benchmark/results/2026-12-07-rate/summary.json)，过程和分析见 [开发记录](notebook/dev/2026-12-07-压测.md)。
+
+开启虚拟线程（`SPRING_THREADS_VIRTUAL_ENABLED=true`）后，用同样条件做了对照，结果见 [summary.json](benchmark/results/2026-12-07-rate-vt/summary.json)：
+
+| 场景 | 目标速率 | 平台线程 平均 / P99 | 虚拟线程 平均 / P99 |
+| --- | ---: | ---: | ---: |
+| 创建短链 | 500 req/s | 5.47 ms / 9 ms | 3.46 ms / 8 ms |
+| 热点跳转 | 1,000 req/s | 1.17 ms / 2 ms | 0.61 ms / 2 ms |
+
+开启虚拟线程后平均延迟略低，P99、错误率和限流行为都没有变化。虚拟线程组创建 100 req/s 档出现过一次约 1 秒的延迟尖峰。排查后确认是宿主机磁盘 IO 争用导致 PostgreSQL WAL fsync 变慢，和线程模型无关：关闭虚拟线程后同样出现。
+
+> 结果解读：在限流以内，两条链路的错误率都是 0，创建 P99 不超过 10 ms，跳转 P99 不超过 3 ms；超过限流后约 6% 请求返回 429。跳转统计的异步消费在本机约为 230–250 条/秒，跳转速率高于这个值时，统计消息会在 Redis Stream 中积压，压测结束后再消费完，没有丢失。
+>
+> 本次发现脚本默认发送的 Host 头（`127.0.0.1:8068`）和 Docker 环境的短链域名（`localhost:8068`）不一致，导致跳转请求全部落到 `/page/notfound`，但仍被判为成功。现在压测计划会把跳到 notfound 的请求判为失败，跳转压测需要传入 `HOST_HEADER`。07-11 的跳转数据使用的是同样的默认值，可能测到的是不存在短链的拦截路径。
 
 ## 技术亮点
 

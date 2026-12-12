@@ -116,6 +116,13 @@
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
           <hashTree/>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Not redirected to notfound">
+            <collectionProp name="Asserion.test_strings"><stringProp name="notfound">/page/notfound</stringProp></collectionProp>
+            <stringProp name="Assertion.custom_message">short link not found, check Host header</stringProp>
+            <stringProp name="Assertion.test_field">Assertion.response_headers</stringProp>
+            <intProp name="Assertion.test_type">20</intProp>
+          </ResponseAssertion>
+          <hashTree/>
         </hashTree>
       </hashTree>
     </hashTree>
