@@ -40,7 +40,7 @@ ShortLink 是一个高性能短链接服务，核心能力包括短链接创建�
 | 后端框架 | Spring Boot 3.1.10 |
 | ORM | MyBatis Plus 3.5.5 |
 | 数据库 | MySQL 8.0 + ShardingSphere JDBC 5.3.2 |
-| 缓存 | Caffeine、Redis、Redisson Bloom Filter |
+| 缓存 | Caffeine、Redis、RedisBloom |
 | 消息队列 | Redis Stream + Consumer Group |
 | 限流 | Guava `RateLimiter` + Redis Lua 滑动窗口 |
 | 统计 | Redis HLL 计算 UV/UIP 增量，MySQL 维度表聚合 |
@@ -214,7 +214,7 @@ flowchart TB
     Toolkit["ShortCodeUtil / LinkUtil / IpGeoClient"]
     Caffeine["Caffeine: redirectCache / lockCache"]
     Redis["Redis: Cache / HLL / Stream / Lua"]
-    Bloom["Redisson Bloom Filter"]
+    Bloom["RedisBloom（BF.*）"]
     MySQL["MySQL db_shortlink"]
     Sharding["ShardingSphere JDBC"]
     Stream["Redis Stream Consumer Group"]
@@ -666,7 +666,7 @@ flowchart LR
 
 ### 8.1 概述
 
-跳转是系统最热路径。当前采用 Caffeine 本地缓存、Redis 缓存、Redisson Bloom Filter、空值缓存和本地每键互斥锁共同保护。
+跳转是系统最热路径。当前采用 Caffeine 本地缓存、Redis 缓存、RedisBloom 布隆过滤器、空值缓存和本地每键互斥锁共同保护。
 
 ### 8.2 详细说明
 
@@ -675,7 +675,7 @@ flowchart LR
 | L1 | Caffeine | `redirectCache` | `maximumSize=10000`, `expireAfterAccess=5min` | 热点短链本地命中 |
 | L1-lock | Caffeine | `redirectLockCache` | `maximumSize=8096`, `expireAfterAccess=60s` | DB 回源本地互斥 |
 | L2 | Redis String | `short-link:goto:{fullShortUrl}` | 跟随有效期，永久默认 30 天 | 短链到原始链接缓存 |
-| L3 | Redisson Bloom | `shortUriCreateCachePenetrationBloomFilter` | `expected=100000000`, `fpp=0.001` | 防止随机短码穿透 DB |
+| L3 | RedisBloom | `short-link:bloom:short-uri` | 初始容量 100 万，写满自动扩容，误判率 0.001 | 防止随机短码穿透 DB |
 | L4 | Redis String | `short-link:is-null:goto_{fullShortUrl}` | 30 分钟 | 不存在或过期短链空值缓存 |
 
 源码里 Caffeine 跳转缓存是 5 分钟，不是旧 README 中写的 10 分钟。

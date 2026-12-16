@@ -34,7 +34,7 @@ LinkPilot 是一个基于 Spring Boot 4、Redis、PostgreSQL、ShardingSphere、
 | 构建 | Maven（Java/Kotlin 混合编译） |
 | ORM | MyBatis Plus 3.5.18 |
 | 数据库 | PostgreSQL 19 + ShardingSphere 5.5.3（16 表分片） |
-| 缓存 | Caffeine + Redis + Redisson Bloom Filter |
+| 缓存 | Caffeine + Redis + RedisBloom（Redis 8 内置布隆过滤器） |
 | 消息队列 | Redis Stream + Consumer Group |
 | 限流 | Guava RateLimiter + Redis Lua 滑动窗口 |
 | AI | AgentScope Java 2.0（ReAct Agent + SSE 流式） |

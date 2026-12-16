@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.kotlin.KtUpdateWrapper
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
 import dev.haotangyuan.shortlink.common.biz.user.Role
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.bloom.RedisBloomFilter
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK_USER_REGISTER_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
@@ -19,7 +20,6 @@ import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_TOKEN_FAIL
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.dao.entity.UserDO
-import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
 import dev.haotangyuan.shortlink.dao.mapper.UserMapper
 import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
@@ -29,7 +29,6 @@ import dev.haotangyuan.shortlink.service.UserService
 import dev.haotangyuan.shortlink.toolkit.HashUtil
 import dev.haotangyuan.shortlink.vo.UserLoginVO
 import dev.haotangyuan.shortlink.vo.UserVO
-import org.redisson.api.RBloomFilter
 import org.redisson.api.RedissonClient
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -49,11 +48,10 @@ import java.util.concurrent.TimeUnit
  */
 @Service
 class UserServiceImpl(
-    private val userRegisterCachePenetrationBloomFilter: RBloomFilter<String>,
+    private val userRegisterCachePenetrationBloomFilter: RedisBloomFilter,
     private val redissonClient: RedissonClient,
     private val stringRedisTemplate: StringRedisTemplate,
     private val groupService: GroupService,
-    private val groupMapper: GroupMapper,
 ) : ServiceImpl<UserMapper, UserDO>(), UserService {
 
     @field:Value($$"${short-link.session-ttl-minutes:30}")

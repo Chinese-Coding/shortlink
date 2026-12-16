@@ -1,9 +1,9 @@
 package dev.haotangyuan.shortlink.service.impl
 
+import dev.haotangyuan.shortlink.common.bloom.RedisBloomFilter
 import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.STATUS_DISABLED
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.dao.entity.UserDO
-import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
 import dev.haotangyuan.shortlink.dao.mapper.UserMapper
 import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
 import dev.haotangyuan.shortlink.service.GroupService
@@ -16,7 +16,6 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
-import org.redisson.api.RBloomFilter
 import org.redisson.api.RedissonClient
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.test.util.ReflectionTestUtils
@@ -33,11 +32,10 @@ class UserServiceImplLoginStatusTest {
         val userMapper = mock(UserMapper::class.java)
         `when`(userMapper.selectOne(any())).thenReturn(user)
         val service = UserServiceImpl(
-            mock(RBloomFilter::class.java) as RBloomFilter<String>,
+            mock(RedisBloomFilter::class.java),
             mock(RedissonClient::class.java),
             redis,
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         return service

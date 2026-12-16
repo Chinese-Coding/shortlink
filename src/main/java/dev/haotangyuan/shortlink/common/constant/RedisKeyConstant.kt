@@ -134,5 +134,17 @@ open class RedisKeyConstant {
          * 格式：short-link:stats:hll-delta:{messageId}:{dimension}
          */
         const val STATS_HLL_DELTA_KEY: String = "short-link:stats:hll-delta:%s:%s"
+
+        /**
+         * 短链接布隆过滤器（RedisBloom），跳转时过滤一定不存在的短链接。
+         * 与 C# 版共用同一个 key
+         */
+        const val SHORT_URI_BLOOM_FILTER_KEY: String = "short-link:bloom:short-uri"
+
+        /**
+         * 用户名布隆过滤器（RedisBloom），注册时判断用户名是否已存在。
+         * 与 C# 版共用同一个 key
+         */
+        const val USERNAME_BLOOM_FILTER_KEY: String = "short-link:bloom:username"
     }
 }

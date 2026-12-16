@@ -68,6 +68,12 @@ L1 Caffeine (空闲 5min，且不超过短链接有效期) → L2 Redis → L3 B
 
 缓存未命中时使用 `Caffeine + ReentrantLock` 本地锁，避免分布式锁尾延迟。
 
+布隆过滤器用 RedisBloom（Redis 8 内置的 `BF.*` 命令），不是 Redisson 的 `RBloomFilter`：
+- `RedisBloomFilter` 通过 `lua/bloom_filter.lua` 执行命令。`StringRedisTemplate` 底层是 Redisson 连接，`execute("BF.ADD", ...)` 发不出去。
+- key 为 `short-link:bloom:short-uri`、`short-link:bloom:username`，与 C# 版共用。
+- 过滤器不存在时 `contains` 返回 true（退化为查空值缓存和数据库），`add` 不自动创建，避免建出空的小容量过滤器把已有数据判为不存在。
+- `BloomFilterInitializer` 在 Web 服务器启动前检查，key 不存在就先回填到 `{key}:building`，完成后 `RENAME`。
+
 ### Message Queue
 
 Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通过 Lua 脚本原子计算 HyperLogLog 增量，再批量入库。定时任务扫描 Pending 消息自动重试。

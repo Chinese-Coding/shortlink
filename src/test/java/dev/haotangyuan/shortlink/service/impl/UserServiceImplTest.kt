@@ -1,6 +1,7 @@
 package dev.haotangyuan.shortlink.service.impl
 
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.bloom.RedisBloomFilter
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
@@ -22,7 +23,6 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
-import org.redisson.api.RBloomFilter
 import org.redisson.api.RedissonClient
 import org.springframework.data.redis.core.HashOperations
 import org.springframework.data.redis.core.StringRedisTemplate
@@ -41,7 +41,7 @@ class UserServiceImplTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun mockBloomFilter(): RBloomFilter<String> = mock(RBloomFilter::class.java) as RBloomFilter<String>
+    private fun mockBloomFilter(): RedisBloomFilter = mock(RedisBloomFilter::class.java)
 
     @Test
     @Suppress("UNCHECKED_CAST")
@@ -61,7 +61,6 @@ class UserServiceImplTest {
             redissonClient,
             stringRedisTemplate,
             groupService,
-            groupMapper,
         )
 
         service.logout("alice", "session-token")
@@ -82,7 +81,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             stringRedisTemplate,
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
 
         assertThrows(ClientException::class.java) { service.logout("bob", "session-token") }
@@ -101,7 +99,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
 
@@ -119,7 +116,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -140,7 +136,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -158,7 +153,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -189,7 +183,6 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
-            mock(GroupMapper::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         `when`(userMapper.update(any(), any())).thenReturn(1)
