@@ -108,9 +108,9 @@ See `.env.example`. Key ones:
 
 ## Conventions
 
-- Java and Kotlin share `src/main/java/` and `src/test/java/`. Maven compiles Kotlin before javac for each source set.
-- Keep the existing JVM signatures when migrating Java callers. Use `@JvmStatic` for Java static entry points and Kotlin annotation use-site targets for mapped fields.
-- Use Lombok in Java (`@Slf4j`, `@RequiredArgsConstructor`, `@Data`) and Kotlin properties and constructors in Kotlin.
+- 源码全部是 Kotlin，仍放在 `src/main/java/` 和 `src/test/java/` 下（Maven 的 Kotlin/javac 混编配置保留）。
+- 用 Kotlin 属性和主构造器代替 Lombok；logger 放在伴生对象里（继承 MyBatis-Plus `ServiceImpl` 的类命名为 `logger`，避免与其 `log` 字段冲突）。
+- 注解按需加 use-site target（`@field:`、`@param:`），`@Value` 里的 `$` 需要转义。
 - MyBatis-Plus for DB access (`BaseMapper`, `LambdaQueryWrapper`)
 - 统一响应 `Result<T>`，错误码 `ErrorCode` 枚举
 - DTO/VO 分层：`dto/req/` 请求参数，`vo/` 响应视图
