@@ -25,6 +25,4 @@ abstract class AbstractException(
     val errorMessage: String = message?.takeIf { StringUtils.hasLength(it) } ?: errorCode.message()
 
     open fun getErrorCode(): String = errorCode
-
-    open fun getErrorMessage(): String = errorMessage
 }

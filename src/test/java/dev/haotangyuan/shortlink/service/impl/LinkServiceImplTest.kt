@@ -3,6 +3,7 @@ package dev.haotangyuan.shortlink.service.impl
 import com.baomidou.mybatisplus.core.conditions.Wrapper
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
+import dev.haotangyuan.shortlink.common.bloom.RedisBloomFilter
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.BANNED_GID_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.GOTO_SHORT_LINK_KEY
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -38,7 +39,6 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
-import org.redisson.api.RBloomFilter
 import org.redisson.api.RLock
 import org.redisson.api.RReadWriteLock
 import org.redisson.api.RedissonClient
@@ -69,7 +69,7 @@ class LinkServiceImplTest {
     @Suppress("UNCHECKED_CAST")
     private fun newService(
         linkGotoMapper: LinkGotoMapper = mock(LinkGotoMapper::class.java),
-        bloomFilter: RBloomFilter<String> = mock(RBloomFilter::class.java) as RBloomFilter<String>,
+        bloomFilter: RedisBloomFilter = mock(RedisBloomFilter::class.java),
         stringRedisTemplate: StringRedisTemplate = mock(StringRedisTemplate::class.java),
         redirectLockCache: Cache<String, ReentrantLock> = mock(Cache::class.java) as Cache<String, ReentrantLock>,
         redirectCache: Cache<String, RedirectCacheEntry> = mock(Cache::class.java) as Cache<String, RedirectCacheEntry>,
@@ -175,7 +175,7 @@ class LinkServiceImplTest {
     @Test
     @Suppress("UNCHECKED_CAST")
     fun restoreUrlRefusesLinksOfBannedOwnersWithoutCachingAnything() {
-        val bloomFilter = mock(RBloomFilter::class.java) as RBloomFilter<String>
+        val bloomFilter = mock(RedisBloomFilter::class.java)
         val redis = mock(StringRedisTemplate::class.java)
         val valueOps = mock(ValueOperations::class.java) as ValueOperations<String, String>
         val setOps = mock(SetOperations::class.java) as SetOperations<String, String>

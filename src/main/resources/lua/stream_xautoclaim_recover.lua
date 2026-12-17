@@ -1,10 +1,12 @@
 -- 使用 XAUTOCLAIM 恢复超时 Pending（非 JUSTID，直接返回字段值）
 -- KEYS[1] = stream key
+
 -- ARGV[1] = group
 -- ARGV[2] = consumer
 -- ARGV[3] = minIdleMs
 -- ARGV[4] = startId (e.g. '0-0')
 -- ARGV[5] = count
+
 local key = KEYS[1]
 local group = ARGV[1]
 local consumer = ARGV[2]

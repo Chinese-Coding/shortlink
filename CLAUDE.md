@@ -14,6 +14,8 @@ mvn clean package -DskipTests
 java -jar target/shortlink-all-1.0-SNAPSHOT.jar
 
 # Docker（Docker 相关文件都在 docker/ 下；--env-file 指向根目录的 .env）
+# app 镜像默认是本地构建的 shortlink:local 且不拉取，不要打成 CI 推送的 ghcr.io/haotangyuan/shortlink:latest
+docker build -f docker/Dockerfile -t shortlink:local .
 docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 # Frontend dev
@@ -68,6 +70,12 @@ L1 Caffeine (空闲 5min，且不超过短链接有效期) → L2 Redis → L3 B
 
 缓存未命中时使用 `Caffeine + ReentrantLock` 本地锁，避免分布式锁尾延迟。
 
+布隆过滤器用 RedisBloom（Redis 8 内置的 `BF.*` 命令），不是 Redisson 的 `RBloomFilter`：
+- `RedisBloomFilter` 通过 `lua/bloom_filter.lua` 执行命令。`StringRedisTemplate` 底层是 Redisson 连接，`execute("BF.ADD", ...)` 发不出去。
+- key 为 `short-link:bloom:short-uri`、`short-link:bloom:username`，与 C# 版共用。
+- 过滤器不存在时 `contains` 返回 true（退化为查空值缓存和数据库），`add` 不自动创建，避免建出空的小容量过滤器把已有数据判为不存在。
+- `BloomFilterInitializer` 在 Web 服务器启动前检查，key 不存在就先回填到 `{key}:building`，完成后 `RENAME`。
+
 ### Message Queue
 
 Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通过 Lua 脚本原子计算 HyperLogLog 增量，再批量入库。定时任务扫描 Pending 消息自动重试。
@@ -100,9 +108,9 @@ See `.env.example`. Key ones:
 
 ## Conventions
 
-- Java and Kotlin share `src/main/java/` and `src/test/java/`. Maven compiles Kotlin before javac for each source set.
-- Keep the existing JVM signatures when migrating Java callers. Use `@JvmStatic` for Java static entry points and Kotlin annotation use-site targets for mapped fields.
-- Use Lombok in Java (`@Slf4j`, `@RequiredArgsConstructor`, `@Data`) and Kotlin properties and constructors in Kotlin.
+- 源码全部是 Kotlin，仍放在 `src/main/java/` 和 `src/test/java/` 下（Maven 的 Kotlin/javac 混编配置保留）。
+- 用 Kotlin 属性和主构造器代替 Lombok；logger 放在伴生对象里（继承 MyBatis-Plus `ServiceImpl` 的类命名为 `logger`，避免与其 `log` 字段冲突）。
+- 注解按需加 use-site target（`@field:`、`@param:`），`@Value` 里的 `$` 需要转义。
 - MyBatis-Plus for DB access (`BaseMapper`, `LambdaQueryWrapper`)
 - 统一响应 `Result<T>`，错误码 `ErrorCode` 枚举
 - DTO/VO 分层：`dto/req/` 请求参数，`vo/` 响应视图

@@ -20,7 +20,7 @@ class GroupOwnershipVerifierImpl(
     private val groupMapper: GroupMapper,
 ) : GroupOwnershipVerifier {
 
-    @field:Value("\${short-link.session-ttl-minutes:30}")
+    @field:Value($$"${short-link.session-ttl-minutes:30}")
     private var sessionTtlMinutes: Int = 0
 
     override fun assertOwnedByCurrentUser(gid: String) {

@@ -11,8 +11,11 @@ TARGET_RPM=1000000000000
 [[ "${TARGET_RPS}" -gt 0 ]] && TARGET_RPM=$((TARGET_RPS * 60))
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8068}"
+# 跳转请求的 Host 头必须和创建短链时返回的域名一致（Docker 默认 SHORTLINK_DOMAIN=localhost:8068），
+# 否则所有请求都会落到 /page/notfound。
+HOST_HEADER="${HOST_HEADER:-${HOST}:${PORT}}"
 RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)-${MODE}}"
-RESULT_DIR="benchmark/results/${RUN_ID}"
+RESULT_DIR="${RESULT_ROOT:-benchmark/results}/${RUN_ID}"
 
 if [[ "${MODE}" != "create" && "${MODE}" != "redirect" ]]; then
   echo "用法: $0 create|redirect" >&2
@@ -38,7 +41,7 @@ JMETER_ARGS=(
   -l "${RESULT_DIR}/samples.jtl"
   -e -o "${RESULT_DIR}/dashboard"
   -Jhost="${HOST}" -Jport="${PORT}"
-  -Jhost.header="${HOST}:${PORT}"
+  -Jhost.header="${HOST_HEADER}"
   -Jcreate.threads="${CREATE_THREADS}" -Jredirect.threads="${REDIRECT_THREADS}"
   -Jduration.seconds="${DURATION_SECONDS}" -Jramp.seconds="${RAMP_SECONDS}"
   -Jtarget.rpm="${TARGET_RPM}"

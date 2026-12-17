@@ -38,12 +38,6 @@ open class RedisKeyConstant {
         const val GOTO_IS_NULL_SHORT_LINK_KEY: String = "short-link:is-null:goto_%s"
 
         /**
-         * 短链接跳转锁前缀 key
-         * 格式：short-link:lock:goto:{fullShortUrl}
-         */
-        const val LOCK_GOTO_SHORT_LINK_KEY: String = "short-link:lock:goto:%s"
-
-        /**
          * 短链接修改分组 ID 锁前缀 Key
          * 格式：short-link:lock:update-gid:{fullShortUrl}
          */
@@ -88,12 +82,6 @@ open class RedisKeyConstant {
          * 格式：short-link:session:{token} -> username
          */
         const val SESSION_KEY: String = "short-link:session:%s"
-
-        /**
-         * Core API 访问令牌映射
-         * 明文映射（旧方案，逐步废弃）：short-link:api-token:{token} -> username
-         */
-        const val API_TOKEN_KEY_PREFIX: String = "short-link:api-token:%s"
 
         /**
          * Core API 访问令牌映射（哈希值）
@@ -146,5 +134,17 @@ open class RedisKeyConstant {
          * 格式：short-link:stats:hll-delta:{messageId}:{dimension}
          */
         const val STATS_HLL_DELTA_KEY: String = "short-link:stats:hll-delta:%s:%s"
+
+        /**
+         * 短链接布隆过滤器（RedisBloom），跳转时过滤一定不存在的短链接。
+         * 与 C# 版共用同一个 key
+         */
+        const val SHORT_URI_BLOOM_FILTER_KEY: String = "short-link:bloom:short-uri"
+
+        /**
+         * 用户名布隆过滤器（RedisBloom），注册时判断用户名是否已存在。
+         * 与 C# 版共用同一个 key
+         */
+        const val USERNAME_BLOOM_FILTER_KEY: String = "short-link:bloom:username"
     }
 }

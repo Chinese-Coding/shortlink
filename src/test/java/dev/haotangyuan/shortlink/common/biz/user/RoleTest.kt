@@ -4,7 +4,6 @@ import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RoleTest {

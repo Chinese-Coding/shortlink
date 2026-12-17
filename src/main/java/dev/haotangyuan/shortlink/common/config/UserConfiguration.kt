@@ -21,7 +21,7 @@ class UserConfiguration {
     @Bean
     fun globalUserTransmitFilter(
         stringRedisTemplate: StringRedisTemplate,
-        @Value("\${short-link.session-ttl-minutes:30}") sessionTtlMinutes: Int,
+        @Value($$"${short-link.session-ttl-minutes:30}") sessionTtlMinutes: Int,
     ): FilterRegistrationBean<UserTransmitFilter> = FilterRegistrationBean<UserTransmitFilter>().apply {
         setFilter(UserTransmitFilter(stringRedisTemplate, sessionTtlMinutes))
         // 仅拦截管理端路由，避免误伤核心与跳转

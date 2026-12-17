@@ -15,6 +15,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl
 import com.github.benmanes.caffeine.cache.Cache
 import dev.haotangyuan.shortlink.common.biz.user.GroupOwnershipVerifier
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
+import dev.haotangyuan.shortlink.common.bloom.RedisBloomFilter
 import dev.haotangyuan.shortlink.common.config.GotoDomainWhiteListConfiguration
 import dev.haotangyuan.shortlink.common.config.RedirectCacheEntry
 import dev.haotangyuan.shortlink.common.constant.LinkConstant.Companion.VISITOR_COOKIE_MAX_AGE_SECONDS
@@ -52,7 +53,6 @@ import jakarta.servlet.ServletResponse
 import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.redisson.api.RBloomFilter
 import org.redisson.api.RedissonClient
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -84,7 +84,7 @@ import java.util.stream.Collectors
  */
 @Service
 class LinkServiceImpl(
-    private val shortUriCreateCachePenetrationBloomFilter: RBloomFilter<String>,
+    private val shortUriCreateCachePenetrationBloomFilter: RedisBloomFilter,
     private val linkGotoMapper: LinkGotoMapper,
     private val stringRedisTemplate: StringRedisTemplate,
     private val redissonClient: RedissonClient,
@@ -168,10 +168,8 @@ class LinkServiceImpl(
                 throw ServiceException("短链接创建失败，请稍后重试")
             }
         } catch (_: DuplicateKeyException) {
-            // 唯一键冲突时补齐布隆过滤器，并结束本次创建。
-            if (!shortUriCreateCachePenetrationBloomFilter.contains(fullShortUrl)) {
-                shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
-            }
+            // 唯一键冲突时补齐布隆过滤器（重复加入没有影响），并结束本次创建。
+            shortUriCreateCachePenetrationBloomFilter.add(fullShortUrl)
             throw ServiceException("短链接：%s 生成重复".format(fullShortUrl))
         }
         // 布隆过滤器用于跳转时过滤明显不存在的短链。

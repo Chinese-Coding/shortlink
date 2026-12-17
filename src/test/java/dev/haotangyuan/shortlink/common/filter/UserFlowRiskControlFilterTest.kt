@@ -38,7 +38,7 @@ class UserFlowRiskControlFilterTest {
         filter.doFilter(request, response, chain)
 
         verify(chain).doFilter(request, response)
-        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any<Any>())
+        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any())
     }
 
     @Test
@@ -56,6 +56,6 @@ class UserFlowRiskControlFilterTest {
         filter.doFilter(request, response, chain)
 
         verify(chain).doFilter(request, response)
-        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any<Any>())
+        verify(redisTemplate, never()).execute(any<RedisScript<Long>>(), any<List<String>>(), any())
     }
 }

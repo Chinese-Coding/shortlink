@@ -28,7 +28,7 @@ class LinkTodayStatsQuery(
 
     private val hllBatchScript: DefaultRedisScript<List<*>> = DefaultRedisScript<List<*>>().apply {
         setScriptSource(ResourceScriptSource(ClassPathResource(HLL_PFCOUNT_BATCH_LUA)))
-        setResultType(List::class.java)
+        resultType = List::class.java
     }
 
     @Autowired
@@ -77,7 +77,7 @@ class LinkTodayStatsQuery(
 
     private fun executeHllCount(keyPrefix: String, joinedUrls: String): List<*> {
         return try {
-            stringRedisTemplate.execute(hllBatchScript, listOf(keyPrefix), joinedUrls) ?: emptyList<Any?>()
+            stringRedisTemplate.execute(hllBatchScript, listOf(keyPrefix), joinedUrls) ?: emptyList()
         } catch (ex: Exception) {
             log.warn("Failed to batch get today's UV/UIP, returning zero values", ex)
             emptyList<Any?>()

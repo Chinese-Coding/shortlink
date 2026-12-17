@@ -40,10 +40,10 @@ class GroupServiceImpl(
     private val stringRedisTemplate: StringRedisTemplate,
 ) : ServiceImpl<GroupMapper, GroupDO>(), GroupService {
 
-    @field:Value("\${short-link.group.max-num}")
+    @field:Value($$"${short-link.group.max-num}")
     private var groupMaxNum: Int = 0
 
-    @field:Value("\${short-link.session-ttl-minutes:30}")
+    @field:Value($$"${short-link.session-ttl-minutes:30}")
     private var sessionTtlMinutes: Int = 0
 
     override fun saveGroup(groupName: String?) {
