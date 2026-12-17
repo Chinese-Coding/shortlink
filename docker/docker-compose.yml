@@ -43,7 +43,7 @@ services:
   # 短链接应用服务
   app:
     # 默认用本地构建的 shortlink:local，且从不拉取。
-    # CI 会把 main 分支推送为 ghcr.io/haotangyuan/shortlink:latest，本地镜像若同名，
+    # CI 会把 main 分支推送为 ghcr.io/chinese-coding/shortlink:latest，本地镜像若同名，
     # 一次 docker compose pull 就会被替换成别的版本。要用 CI 镜像时在 .env 里改这两项。
     image: ${SHORTLINK_IMAGE:-shortlink:local}
     pull_policy: ${SHORTLINK_PULL_POLICY:-never}

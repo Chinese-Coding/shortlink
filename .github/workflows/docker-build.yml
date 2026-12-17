@@ -8,7 +8,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: haotangyuan/shortlink
+  IMAGE_NAME: chinese-coding/shortlink
 
 jobs:
   build-and-push:
