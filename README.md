@@ -109,7 +109,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=local
 
 ```bash
 mvn clean package
-docker build -f docker/Dockerfile -t ghcr.io/haotangyuan/shortlink:latest .
+docker build -f docker/Dockerfile -t shortlink:local .
 docker compose --env-file .env -f docker/docker-compose.yml up -d
 ```
 

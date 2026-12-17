@@ -12,7 +12,7 @@ services:
       - postgres_data:/var/lib/postgresql
       - ../link-postgresql.sql:/docker-entrypoint-initdb.d/01-link.sql:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "linkapp", "-d", "db_shortlink"]
       interval: 10s
@@ -30,7 +30,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-YourStrongPassword}", "ping"]
       interval: 10s
@@ -42,11 +42,15 @@ services:
 
   # 短链接应用服务
   app:
-    image: ghcr.io/haotangyuan/shortlink:latest
+    # 默认用本地构建的 shortlink:local，且从不拉取。
+    # CI 会把 main 分支推送为 ghcr.io/haotangyuan/shortlink:latest，本地镜像若同名，
+    # 一次 docker compose pull 就会被替换成别的版本。要用 CI 镜像时在 .env 里改这两项。
+    image: ${SHORTLINK_IMAGE:-shortlink:local}
+    pull_policy: ${SHORTLINK_PULL_POLICY:-never}
     container_name: shortlink-app
     restart: unless-stopped
     ports:
-      - "8068:8068"
+      - "127.0.0.1:8068:8068"
     environment:
       - TZ=Asia/Shanghai
       - JAVA_TOOL_OPTIONS=-Duser.timezone=Asia/Shanghai

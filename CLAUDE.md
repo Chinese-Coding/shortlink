@@ -14,6 +14,8 @@ mvn clean package -DskipTests
 java -jar target/shortlink-all-1.0-SNAPSHOT.jar
 
 # Docker（Docker 相关文件都在 docker/ 下；--env-file 指向根目录的 .env）
+# app 镜像默认是本地构建的 shortlink:local 且不拉取，不要打成 CI 推送的 ghcr.io/haotangyuan/shortlink:latest
+docker build -f docker/Dockerfile -t shortlink:local .
 docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 # Frontend dev

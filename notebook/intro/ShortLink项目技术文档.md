@@ -126,7 +126,7 @@ Compose 会启动：
 |------|------|------|------|
 | `mysql` | `mysql:8.0` | `3306` | 挂载 `link.sql` 自动初始化 |
 | `redis` | `redis:7.0-alpine` | `6379` | 默认开启密码 |
-| `app` | `ghcr.io/haotangyuan/shortlink:latest` | `8068` | 挂载 Docker 专用配置 |
+| `app` | `shortlink:local`（本地构建，不拉取） | `8068` | 挂载 Docker 专用配置 |
 
 注意：`docker/shardingsphere-config-docker.yaml` 明确写了数据库密码。ShardingSphere YAML 不解析 `.env` 占位符，修改 MySQL 密码时需要同步改这个文件。
 
