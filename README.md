@@ -9,6 +9,7 @@
 - **访问统计** - Redis Stream 异步消费，多维度统计（PV/UV/地区/设备/浏览器）
 - **限流保护** - Guava RateLimiter + Redis Lua 滑动窗口
 - **分库分表** - ShardingSphere 16 表水平分片
+- **邮箱验证码** - 注册和修改邮箱都需验证，SMTP 发信，Redis 存验证码（5 分钟有效、一次性、输错 5 次作废），Lua 原子限频（同邮箱 60 秒、单 IP / 全站每日上限），默认关闭
 - **超级管理员** - 用户禁用与强制下线（同时封禁其全部短链接）、违规短链下架、操作审计日志（角色 + 权限码，超管路径默认拒绝）
 - **MCP 集成** - 标准 SSE 端点，支持 AI 工具调用
 - **AI 运营助手** - ReAct Agent 智能分析，SSE 流式对话，多轮上下文，6 个分析工具（流量统计/链接对比/异常检测/健康检查）
@@ -129,6 +130,16 @@ cd frontend && npm install && npm run dev
 - **API 文档（Scalar）**：http://127.0.0.1:8068/scalar.html
 - **Swagger UI**：http://127.0.0.1:8068/swagger-ui/index.html
 - **MCP 端点**：http://127.0.0.1:8068/api/mcp
+
+### 可选启用注册邮箱验证码
+
+在 `.env` 中设置 `MAIL_VERIFY_ENABLE=true` 和 `MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`，再重建应用容器。开启后注册必须填写邮箱，并输入发到该邮箱的 6 位验证码，一个邮箱只能注册一个账号；在个人设置里把邮箱改成别的地址时，也要输入发到新邮箱的验证码。
+
+- 默认按阿里云邮件推送（DirectMail）配置：在控制台验证发信域名（如 `mail.shortlink.xin`，按提示添加 SPF、DKIM 等 DNS 记录）、创建发信地址并设置 SMTP 密码，`MAIL_USERNAME` 填发信地址，`MAIL_PASSWORD` 填 SMTP 密码。
+- 也可以用 QQ 邮箱（`smtp.qq.com`）或 163 邮箱（`smtp.163.com`），`MAIL_PASSWORD` 填邮箱设置里生成的授权码。
+- 阿里云服务器默认封禁出站 25 端口，端口用 465（SSL）。
+- 本地运行（`application.yaml`）没有配置 `spring.mail`，开启后验证码只打印到应用日志，方便调试。
+- 频率限制、有效期等参数见 `short-link.mail-verify`（`MailVerifyProperties`）。
 
 ### 可选启用虚拟线程
 
@@ -285,6 +296,8 @@ python3 scripts/generate-rate-benchmark-charts.py benchmark/results/2026-12-07-r
 | POST | `/api/short-link/v1/update` | 更新短链接 |
 | GET | `/api/short-link/v1/page` | 分页查询 |
 | GET | `/api/short-link/v1/stats` | 访问统计 |
+| GET | `/api/short-link/admin/v1/user/register-options` | 注册配置（是否要求邮箱验证码） |
+| POST | `/api/short-link/admin/v1/user/mail-code` | 发送邮箱验证码（注册、修改邮箱） |
 | POST | `/api/short-link/admin/v1/user` | 用户注册 |
 | POST | `/api/short-link/admin/v1/user/login` | 用户登录 |
 | GET | `/api/short-link/admin/v1/group` | 分组列表 |

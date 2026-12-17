@@ -11,6 +11,7 @@ import type {
   LinkStatsVO,
   LinkUpdateReq,
   PageResult,
+  RegisterOptionsVO,
   TokenCreateReq,
   TokenVO,
   UserLoginVO,
@@ -28,6 +29,9 @@ export const adminApi = {
       { method: "POST", body: JSON.stringify({ username, password }) },
       false,
     ),
+  getRegisterOptions: () => request<RegisterOptionsVO>(`${admin}/user/register-options`, {}, false),
+  sendMailCode: (mail: string) =>
+    request<void>(`${admin}/user/mail-code`, { method: "POST", body: JSON.stringify({ mail }) }, false),
   register: (body: UserRegisterReq) =>
     request<void>(`${admin}/user`, { method: "POST", body: JSON.stringify(body) }, false),
   getUser: (username: string) => request<UserVO>(`${admin}/user/${encodeURIComponent(username)}`),

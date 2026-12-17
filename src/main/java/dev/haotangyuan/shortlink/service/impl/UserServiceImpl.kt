@@ -12,6 +12,8 @@ import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.LOCK
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.SESSION_KEY
 import dev.haotangyuan.shortlink.common.constant.RedisKeyConstant.Companion.USER_LOGIN_KEY
 import dev.haotangyuan.shortlink.common.constant.UserConstant.Companion.STATUS_DISABLED
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.MAIL_EXIST_ERROR
+import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.MAIL_VERIFY_ERROR
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_DISABLED
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_EXIST
 import dev.haotangyuan.shortlink.common.convention.errorcode.BaseErrorCode.USER_NAME_EXIST
@@ -25,8 +27,10 @@ import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO
 import dev.haotangyuan.shortlink.service.GroupService
+import dev.haotangyuan.shortlink.service.MailCodeService
 import dev.haotangyuan.shortlink.service.UserService
 import dev.haotangyuan.shortlink.toolkit.HashUtil
+import dev.haotangyuan.shortlink.toolkit.MailAddressUtil
 import dev.haotangyuan.shortlink.vo.UserLoginVO
 import dev.haotangyuan.shortlink.vo.UserVO
 import org.redisson.api.RedissonClient
@@ -52,6 +56,7 @@ class UserServiceImpl(
     private val redissonClient: RedissonClient,
     private val stringRedisTemplate: StringRedisTemplate,
     private val groupService: GroupService,
+    private val mailCodeService: MailCodeService,
 ) : ServiceImpl<UserMapper, UserDO>(), UserService {
 
     @field:Value($$"${short-link.session-ttl-minutes:30}")
@@ -93,12 +98,17 @@ class UserServiceImpl(
         if (existsByUsername(username) == true) {
             throw ClientException(USER_NAME_EXIST)
         }
+        val mail = MailAddressUtil.normalize(userRegisterReqDTO.mail)
+        if (mailCodeService.isEnabled()) {
+            verifyRegisterMail(mail, userRegisterReqDTO.code)
+        }
         val lock = redissonClient.getLock(LOCK_USER_REGISTER_KEY + username)
         if (!lock.tryLock()) {
             throw ClientException(USER_NAME_EXIST)
         }
         try {
             val userDO = BeanUtil.toBean(userRegisterReqDTO, UserDO::class.java)
+            userDO.mail = mail
             userDO.password = HashUtil.encryptByBcrypt(userRegisterReqDTO.password)
             val inserted = baseMapper.insert(userDO)
             if (inserted < 1) {
@@ -122,7 +132,13 @@ class UserServiceImpl(
         val updateWrapper = KtUpdateWrapper(UserDO::class.java)
             .eq(UserDO::username, userUpdateReqDTO.username)
             .eq(UserDO::delFlag, 0)
+        // 邮箱为空表示不修改
+        val mail = MailAddressUtil.normalize(userUpdateReqDTO.mail)
+        if (mail != null && mailCodeService.isEnabled()) {
+            verifyChangedMail(currentUsername, mail, userUpdateReqDTO.code)
+        }
         val userDO = BeanUtil.toBean(userUpdateReqDTO, UserDO::class.java)
+        userDO.mail = mail
         if (userDO.phone?.contains("*") == true) {
             userDO.phone = null
         }
@@ -197,6 +213,44 @@ class UserServiceImpl(
         } catch (ex: Exception) {
             logger.warn("Logout delete token index error, username={}", actualUsername, ex)
         }
+    }
+
+    /**
+     * 开启邮箱验证时修改邮箱：新邮箱格式正确、未被注册，且验证码正确（验证码发到新邮箱）。
+     * 邮箱没变时不需要验证码，否则不能把邮箱改成别人的，用来抢占对方注册
+     */
+    private fun verifyChangedMail(username: String, mail: String, code: String?) {
+        val queryWrapper = KtQueryWrapper(UserDO::class.java)
+            .eq(UserDO::username, username)
+            .eq(UserDO::delFlag, 0)
+        val current = baseMapper.selectOne(queryWrapper) ?: throw ClientException(USER_NULL)
+        if (MailAddressUtil.normalize(current.mail) == mail) {
+            return
+        }
+        if (!MailAddressUtil.isValid(mail)) {
+            throw ClientException(MAIL_VERIFY_ERROR)
+        }
+        if (mailCodeService.isMailRegistered(mail)) {
+            throw ClientException(MAIL_EXIST_ERROR)
+        }
+        mailCodeService.verifyMailCode(mail, code)
+    }
+
+    /**
+     * 开启邮箱验证时：邮箱必填、格式正确、未被注册，且验证码正确。
+     * 验证码放在用户名检查之后校验，校验通过即作废，避免用户名冲突白白消耗验证码
+     */
+    private fun verifyRegisterMail(mail: String?, code: String?) {
+        if (mail == null) {
+            throw ClientException("请填写邮箱")
+        }
+        if (!MailAddressUtil.isValid(mail)) {
+            throw ClientException(MAIL_VERIFY_ERROR)
+        }
+        if (mailCodeService.isMailRegistered(mail)) {
+            throw ClientException(MAIL_EXIST_ERROR)
+        }
+        mailCodeService.verifyMailCode(mail, code)
     }
 
     /**

@@ -7,6 +7,7 @@ import dev.haotangyuan.shortlink.dao.entity.UserDO
 import dev.haotangyuan.shortlink.dao.mapper.UserMapper
 import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
 import dev.haotangyuan.shortlink.service.GroupService
+import dev.haotangyuan.shortlink.service.MailCodeService
 import dev.haotangyuan.shortlink.testsupport.MybatisPlusTestSupport
 import dev.haotangyuan.shortlink.toolkit.HashUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,6 +37,7 @@ class UserServiceImplLoginStatusTest {
             mock(RedissonClient::class.java),
             redis,
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         return service
