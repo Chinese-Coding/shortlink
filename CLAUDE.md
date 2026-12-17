@@ -18,6 +18,8 @@ java -jar target/shortlink-all-1.0-SNAPSHOT.jar
 docker build -f docker/Dockerfile -t shortlink:local .
 docker compose --env-file .env -f docker/docker-compose.yml up -d
 
+# 生产环境用 Caddy 反向代理 + 自动 HTTPS，配置在根目录 Caddyfile；打包前先 scripts/build-frontend.sh（static/app 不进 git）
+
 # Frontend dev
 cd frontend && npm install && npm run dev  # http://localhost:5173/app
 ```
@@ -115,6 +117,7 @@ See `.env.example`. Key ones:
 - `POSTGRES_PASSWORD` — PostgreSQL Docker password
 - `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` — Redis
 - `SERVER_PORT` — 默认 8068
+- `SHORTLINK_DOMAIN`、`SHORTLINK_SCHEME` — 短链接域名和返回给前端的协议（`short-link.domain.scheme`，默认 http，前面有 HTTPS 反向代理时设为 https）
 - `MAIL_VERIFY_ENABLE`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD` — 注册邮箱验证码（SMTP）
 
 ## Conventions

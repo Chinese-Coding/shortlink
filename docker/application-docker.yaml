@@ -47,6 +47,8 @@ short-link:
     enable: ${MAIL_VERIFY_ENABLE:false}
   domain:
     default: ${SHORTLINK_DOMAIN:localhost:8068}
+    # 返回给前端的短链接协议，前面有 Caddy 等提供 HTTPS 时设为 https
+    scheme: ${SHORTLINK_SCHEME:http}
   rate-limit:
     create:
       enable: true

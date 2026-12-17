@@ -23,6 +23,7 @@ import dev.haotangyuan.shortlink.vo.LinkPageVO
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
 @Service
@@ -32,6 +33,10 @@ class RecycleBinServiceImpl(
     // 短链接跳转目标 URL 本地缓存，移入回收站时要清掉当前实例上的条目
     private val redirectCache: Cache<String, RedirectCacheEntry>,
 ) : ServiceImpl<LinkMapper, LinkDO>(), RecycleBinService {
+
+    /** 返回给前端的短链接协议，与 LinkServiceImpl 一致 */
+    @field:Value($$"${short-link.domain.scheme:http}")
+    private var shortLinkScheme: String = "http"
 
     override fun saveRecycledBin(recycleBinSaveReqDTO: RecycleBinSaveReqDTO) {
         groupOwnershipService.assertOwnedByCurrentUser(recycleBinSaveReqDTO.gid.orEmpty())
@@ -66,7 +71,7 @@ class RecycleBinServiceImpl(
         val resultPage = baseMapper.selectPage(page, queryWrapper)
         return resultPage.convert { each ->
             val bean = BeanUtil.toBean(each, LinkPageVO::class.java)
-            bean.domain = "http://" + bean.domain
+            bean.domain = "$shortLinkScheme://" + bean.domain
             bean.todayPv = 0
             bean.todayUv = 0
             bean.todayUip = 0

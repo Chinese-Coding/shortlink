@@ -34,6 +34,8 @@ short-link:
     enable: ${MAIL_VERIFY_ENABLE:false}
   domain:
     default: 127.0.0.1:8068
+    # 返回给前端的短链接协议，部署了 HTTPS 时改为 https
+    scheme: http
     # default: go.chanler.dev
   shortcode:
     segmentStep: 10000

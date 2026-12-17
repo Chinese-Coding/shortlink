@@ -116,6 +116,20 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 Docker 相关文件（`Dockerfile`、`docker-compose.yml`、`docker-entrypoint.sh`、两份 Docker 专用 YAML）都在 `docker/` 下，构建上下文仍是仓库根目录。Compose 默认只读取 `docker/` 下的 `.env`，所以要用 `--env-file .env` 指向根目录的 `.env`（由 `.env.example` 复制而来）。漏掉这个参数时，密码等变量会静默退回默认值 `YourStrongPassword`。
 
+Docker 部署前端已打包进 jar：构建镜像前先执行 `scripts/build-frontend.sh`，把 `frontend/dist` 复制到 `src/main/resources/static/app`（该目录不纳入 git），否则镜像里是旧前端。
+
+#### HTTPS（Caddy）
+
+生产环境用 Caddy 做反向代理并自动申请 Let's Encrypt 证书，配置见根目录 `Caddyfile`：
+
+1. 安装 Caddy 2.10+，把 `Caddyfile` 复制到 `/etc/caddy/Caddyfile`，改成自己的 IP 和域名，`systemctl enable --now caddy`。80、443 端口要放行，且不能被 Nginx 等占用。
+2. `.env` 中设置 `SHORTLINK_SCHEME=https`，重建应用容器，返回给前端的短链接就是 `https://` 开头。
+3. `Caddyfile` 必须用真实客户端 IP 覆盖 `X-Forwarded-For`（后端按它统计访客 IP、限制验证码发送频率），不要删掉 `header_up` 两行。
+4. 用 IP 访问时，`Caddyfile` 用 Let's Encrypt 的 IP 短期证书（`profile shortlived`，约 6 天，自动续期），并设置 `default_sni`，因为浏览器访问 IP 时不发送 SNI。
+5. 中国大陆服务器的域名必须先完成 ICP 备案，否则云厂商会拦截 80/443 上的域名访问。
+
+`shortlink.nginx.conf` 是 Nginx 的等价配置，仅供参考。
+
 已有 Redis 数据卷的部署，升级前先暂停应用写入并备份完整的 `redis_data` 卷。保留 AOF 文件及其清单，先用副本试启动 Redis 8.12.0，并核对短码号段计数、Stream 消费组和待确认消息。需要回退时，用 Redis 7.0 启动升级前的备份。
 
 ### 4. 前端开发
