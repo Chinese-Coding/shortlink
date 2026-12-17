@@ -116,6 +116,8 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 Docker 相关文件（`Dockerfile`、`docker-compose.yml`、`docker-entrypoint.sh`、两份 Docker 专用 YAML）都在 `docker/` 下，构建上下文仍是仓库根目录。Compose 默认只读取 `docker/` 下的 `.env`，所以要用 `--env-file .env` 指向根目录的 `.env`（由 `.env.example` 复制而来）。漏掉这个参数时，密码等变量会静默退回默认值 `YourStrongPassword`。
 
+健康检查用 Spring Boot Actuator 的 `/actuator/health`，会检查 PostgreSQL 和 Redis 连接（邮件服务不纳入）。它只开在单独的管理端口 8069 上：业务端口 8068 上没有 `/actuator/**`，Caddy 只转发 8068，Compose 也不映射 8069，所以公网和宿主机都访问不到，只有容器内的健康检查能访问。本地运行时管理端口只监听 `127.0.0.1`，可以执行 `curl http://localhost:8069/actuator/health` 查看。
+
 Docker 部署前端已打包进 jar：构建镜像前先执行 `scripts/build-frontend.sh`，把 `frontend/dist` 复制到 `src/main/resources/static/app`（该目录不纳入 git），否则镜像里是旧前端。
 
 #### HTTPS（Caddy）

@@ -74,7 +74,8 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8068/"]
+      # 走管理端口 8069（不映射到宿主机），检查数据库、Redis 连接
+      test: ["CMD", "curl", "-f", "http://localhost:8069/actuator/health"]
       interval: 30s
       timeout: 10s
       retries: 3

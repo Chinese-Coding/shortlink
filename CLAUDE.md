@@ -20,6 +20,9 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 # 生产环境用 Caddy 反向代理 + 自动 HTTPS，配置在根目录 Caddyfile；打包前先 scripts/build-frontend.sh（static/app 不进 git）
 
+# 健康检查：Actuator 只开在管理端口 8069（本地只监听 127.0.0.1，Docker 不映射），业务端口 8068 上没有 /actuator/**
+curl http://localhost:8069/actuator/health
+
 # Frontend dev
 cd frontend && npm install && npm run dev  # http://localhost:5173/app
 ```

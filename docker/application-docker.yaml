@@ -1,6 +1,20 @@
 server:
   port: 8068
 
+# Actuator 单独用 8069 端口：业务端口 8068 上没有 /actuator/**，Caddy 只转发 8068，
+# docker-compose 也不映射 8069，只有容器内的健康检查能访问
+management:
+  server:
+    port: 8069
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    # 邮件服务抖动只影响注册验证码，不应把整个应用标成 DOWN
+    mail:
+      enabled: false
+
 spring:
   main:
     keep-alive: ${spring.threads.virtual.enabled:false}

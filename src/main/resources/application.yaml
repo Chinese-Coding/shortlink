@@ -1,6 +1,19 @@
 server:
   port: 8068
 
+# Actuator 单独用 8069 端口，本地只监听回环地址
+management:
+  server:
+    port: 8069
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    mail:
+      enabled: false
+
 spring:
   main:
     keep-alive: ${spring.threads.virtual.enabled:true}
