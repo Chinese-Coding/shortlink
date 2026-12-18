@@ -20,6 +20,36 @@ open class RedisKeyConstant {
         const val USER_LOGIN_KEY: String = "short-link:login:"
 
         /**
+         * 注册邮箱验证码
+         * 格式：short-link:mail-code:{mail} -> 6 位数字验证码
+         */
+        const val MAIL_CODE_KEY: String = "short-link:mail-code:%s"
+
+        /**
+         * 注册邮箱验证码输错次数，超过上限后验证码作废
+         * 格式：short-link:mail-code:attempt:{mail}
+         */
+        const val MAIL_CODE_ATTEMPT_KEY: String = "short-link:mail-code:attempt:%s"
+
+        /**
+         * 同一邮箱的重发冷却标记
+         * 格式：short-link:mail-code:cooldown:{mail}
+         */
+        const val MAIL_CODE_COOLDOWN_KEY: String = "short-link:mail-code:cooldown:%s"
+
+        /**
+         * 同一 IP 每天的发送次数
+         * 格式：short-link:mail-code:ip:{yyyyMMdd}:{ip}
+         */
+        const val MAIL_CODE_IP_DAILY_KEY: String = "short-link:mail-code:ip:%s:%s"
+
+        /**
+         * 全站每天的发送次数，防止伪造 IP 绕过单 IP 限制耗光发信额度
+         * 格式：short-link:mail-code:global:{yyyyMMdd}
+         */
+        const val MAIL_CODE_GLOBAL_DAILY_KEY: String = "short-link:mail-code:global:%s"
+
+        /**
          * 分组创建分布式锁
          * 格式：short-link:lock:group-create:{username}
          */

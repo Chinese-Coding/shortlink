@@ -42,12 +42,14 @@ class UserTransmitFilter(
     private val sessionTtlMinutes: Int,
 ) : Filter {
 
-    // 不需要登录的接口：登录、检查用户名是否存在、注册。
+    // 不需要登录的接口：登录、检查用户名是否存在、注册、注册配置、发送注册邮箱验证码。
     // 这些请求直接放行，不会设置 UserContext
     private val ignoreUri: Set<String> = setOf(
         "/api/short-link/admin/v1/user/login",
         "/api/short-link/admin/v1/user/exists",
         "/api/short-link/admin/v1/user/register",
+        "/api/short-link/admin/v1/user/register-options",
+        "/api/short-link/admin/v1/user/mail-code",
     )
 
     @Throws(IOException::class, ServletException::class)

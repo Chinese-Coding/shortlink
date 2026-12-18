@@ -25,9 +25,15 @@ export type UserRegisterReq = {
   realName?: string;
   phone?: string;
   mail?: string;
+  /** 邮箱验证码，开启注册邮箱验证时必填 */
+  code?: string;
 };
 
 export type UserUpdateReq = Omit<UserRegisterReq, "password"> & { password?: string };
+
+export type RegisterOptionsVO = {
+  mailVerifyRequired: boolean;
+};
 
 export type GroupVO = {
   gid: string;

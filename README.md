@@ -9,6 +9,7 @@
 - **访问统计** - Redis Stream 异步消费，多维度统计（PV/UV/地区/设备/浏览器）
 - **限流保护** - Guava RateLimiter + Redis Lua 滑动窗口
 - **分库分表** - ShardingSphere 16 表水平分片
+- **邮箱验证码** - 注册和修改邮箱都需验证，SMTP 发信，Redis 存验证码（5 分钟有效、一次性、输错 5 次作废），Lua 原子限频（同邮箱 60 秒、单 IP / 全站每日上限），默认关闭
 - **超级管理员** - 用户禁用与强制下线（同时封禁其全部短链接）、违规短链下架、操作审计日志（角色 + 权限码，超管路径默认拒绝）
 - **MCP 集成** - 标准 SSE 端点，支持 AI 工具调用
 - **AI 运营助手** - ReAct Agent 智能分析，SSE 流式对话，多轮上下文，6 个分析工具（流量统计/链接对比/异常检测/健康检查）
@@ -115,6 +116,22 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d
 
 Docker 相关文件（`Dockerfile`、`docker-compose.yml`、`docker-entrypoint.sh`、两份 Docker 专用 YAML）都在 `docker/` 下，构建上下文仍是仓库根目录。Compose 默认只读取 `docker/` 下的 `.env`，所以要用 `--env-file .env` 指向根目录的 `.env`（由 `.env.example` 复制而来）。漏掉这个参数时，密码等变量会静默退回默认值 `YourStrongPassword`。
 
+健康检查用 Spring Boot Actuator 的 `/actuator/health`，会检查 PostgreSQL 和 Redis 连接（邮件服务不纳入）。它只开在单独的管理端口 8069 上：业务端口 8068 上没有 `/actuator/**`，Caddy 只转发 8068，Compose 也不映射 8069，所以公网和宿主机都访问不到，只有容器内的健康检查能访问。本地运行时管理端口只监听 `127.0.0.1`，可以执行 `curl http://localhost:8069/actuator/health` 查看。
+
+Docker 部署前端已打包进 jar：构建镜像前先执行 `scripts/build-frontend.sh`，把 `frontend/dist` 复制到 `src/main/resources/static/app`（该目录不纳入 git），否则镜像里是旧前端。
+
+#### HTTPS（Caddy）
+
+生产环境用 Caddy 做反向代理并自动申请 Let's Encrypt 证书，配置见根目录 `Caddyfile`：
+
+1. 安装 Caddy 2.10+，把 `Caddyfile` 复制到 `/etc/caddy/Caddyfile`，改成自己的 IP 和域名，`systemctl enable --now caddy`。80、443 端口要放行，且不能被 Nginx 等占用。
+2. `.env` 中设置 `SHORTLINK_SCHEME=https`，重建应用容器，返回给前端的短链接就是 `https://` 开头。
+3. `Caddyfile` 必须用真实客户端 IP 覆盖 `X-Forwarded-For`（后端按它统计访客 IP、限制验证码发送频率），不要删掉 `header_up` 两行。
+4. 用 IP 访问时，`Caddyfile` 用 Let's Encrypt 的 IP 短期证书（`profile shortlived`，约 6 天，自动续期），并设置 `default_sni`，因为浏览器访问 IP 时不发送 SNI。
+5. 中国大陆服务器的域名必须先完成 ICP 备案，否则云厂商会拦截 80/443 上的域名访问。
+
+`shortlink.nginx.conf` 是 Nginx 的等价配置，仅供参考。
+
 已有 Redis 数据卷的部署，升级前先暂停应用写入并备份完整的 `redis_data` 卷。保留 AOF 文件及其清单，先用副本试启动 Redis 8.12.0，并核对短码号段计数、Stream 消费组和待确认消息。需要回退时，用 Redis 7.0 启动升级前的备份。
 
 ### 4. 前端开发
@@ -129,6 +146,16 @@ cd frontend && npm install && npm run dev
 - **API 文档（Scalar）**：http://127.0.0.1:8068/scalar.html
 - **Swagger UI**：http://127.0.0.1:8068/swagger-ui/index.html
 - **MCP 端点**：http://127.0.0.1:8068/api/mcp
+
+### 可选启用注册邮箱验证码
+
+在 `.env` 中设置 `MAIL_VERIFY_ENABLE=true` 和 `MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`，再重建应用容器。开启后注册必须填写邮箱，并输入发到该邮箱的 6 位验证码，一个邮箱只能注册一个账号；在个人设置里把邮箱改成别的地址时，也要输入发到新邮箱的验证码。
+
+- 默认按阿里云邮件推送（DirectMail）配置：在控制台验证发信域名（如 `mail.shortlink.xin`，按提示添加 SPF、DKIM 等 DNS 记录）、创建发信地址并设置 SMTP 密码，`MAIL_USERNAME` 填发信地址，`MAIL_PASSWORD` 填 SMTP 密码。
+- 也可以用 QQ 邮箱（`smtp.qq.com`）或 163 邮箱（`smtp.163.com`），`MAIL_PASSWORD` 填邮箱设置里生成的授权码。
+- 阿里云服务器默认封禁出站 25 端口，端口用 465（SSL）。
+- 本地运行（`application.yaml`）没有配置 `spring.mail`，开启后验证码只打印到应用日志，方便调试。
+- 频率限制、有效期等参数见 `short-link.mail-verify`（`MailVerifyProperties`）。
 
 ### 可选启用虚拟线程
 
@@ -285,6 +312,8 @@ python3 scripts/generate-rate-benchmark-charts.py benchmark/results/2026-12-07-r
 | POST | `/api/short-link/v1/update` | 更新短链接 |
 | GET | `/api/short-link/v1/page` | 分页查询 |
 | GET | `/api/short-link/v1/stats` | 访问统计 |
+| GET | `/api/short-link/admin/v1/user/register-options` | 注册配置（是否要求邮箱验证码） |
+| POST | `/api/short-link/admin/v1/user/mail-code` | 发送邮箱验证码（注册、修改邮箱） |
 | POST | `/api/short-link/admin/v1/user` | 用户注册 |
 | POST | `/api/short-link/admin/v1/user/login` | 用户登录 |
 | GET | `/api/short-link/admin/v1/group` | 分组列表 |

@@ -8,8 +8,10 @@ import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.dao.entity.UserDO
 import dev.haotangyuan.shortlink.dao.mapper.GroupMapper
 import dev.haotangyuan.shortlink.dao.mapper.UserMapper
+import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO
 import dev.haotangyuan.shortlink.service.GroupService
+import dev.haotangyuan.shortlink.service.MailCodeService
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -19,6 +21,7 @@ import dev.haotangyuan.shortlink.testsupport.MybatisPlusTestSupport
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -61,6 +64,7 @@ class UserServiceImplTest {
             redissonClient,
             stringRedisTemplate,
             groupService,
+            mock(MailCodeService::class.java),
         )
 
         service.logout("alice", "session-token")
@@ -81,6 +85,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             stringRedisTemplate,
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
 
         assertThrows(ClientException::class.java) { service.logout("bob", "session-token") }
@@ -99,6 +104,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
 
@@ -116,6 +122,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -136,6 +143,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -153,6 +161,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         UserContext.setUsername("alice")
@@ -183,6 +192,7 @@ class UserServiceImplTest {
             mock(RedissonClient::class.java),
             mock(StringRedisTemplate::class.java),
             mock(GroupService::class.java),
+            mock(MailCodeService::class.java),
         )
         ReflectionTestUtils.setField(service, "baseMapper", userMapper)
         `when`(userMapper.update(any(), any())).thenReturn(1)
@@ -196,5 +206,117 @@ class UserServiceImplTest {
         val userCaptor = ArgumentCaptor.forClass(UserDO::class.java)
         verify(userMapper).update(userCaptor.capture(), any())
         assertNull(userCaptor.value.phone)
+    }
+
+    private fun registerRequest(mail: String?, code: String?): UserRegisterReqDTO = UserRegisterReqDTO().apply {
+        username = "alice"
+        password = "password123"
+        this.mail = mail
+        this.code = code
+    }
+
+    private fun serviceWithMailVerify(mailCodeService: MailCodeService): UserServiceImpl {
+        // 布隆过滤器判断用户名不存在，注册流程直接走到邮箱校验
+        val bloomFilter = mockBloomFilter()
+        `when`(bloomFilter.contains("alice")).thenReturn(false)
+        `when`(mailCodeService.isEnabled()).thenReturn(true)
+        return UserServiceImpl(
+            bloomFilter,
+            mock(RedissonClient::class.java),
+            mock(StringRedisTemplate::class.java),
+            mock(GroupService::class.java),
+            mailCodeService,
+        )
+    }
+
+    @Test
+    fun registerRequiresMailWhenMailVerifyEnabled() {
+        val mailCodeService = mock(MailCodeService::class.java)
+        val service = serviceWithMailVerify(mailCodeService)
+
+        assertThrows(ClientException::class.java) { service.register(registerRequest(null, "123456")) }
+
+        verify(mailCodeService, never()).verifyMailCode(anyString(), anyString())
+    }
+
+    @Test
+    fun registerVerifiesCodeAgainstNormalizedMail() {
+        val mailCodeService = mock(MailCodeService::class.java)
+        val service = serviceWithMailVerify(mailCodeService)
+        // 验证码错误时在加锁、入库之前就失败
+        `when`(mailCodeService.verifyMailCode("alice@example.com", "000000"))
+            .thenThrow(ClientException("邮箱验证码错误或已过期"))
+
+        assertThrows(ClientException::class.java) {
+            service.register(registerRequest(" Alice@Example.com ", "000000"))
+        }
+
+        verify(mailCodeService).isMailRegistered("alice@example.com")
+        verify(mailCodeService).verifyMailCode("alice@example.com", "000000")
+    }
+
+    private fun updateServiceWithMailVerify(mailCodeService: MailCodeService, userMapper: UserMapper): UserServiceImpl {
+        `when`(mailCodeService.isEnabled()).thenReturn(true)
+        val service = UserServiceImpl(
+            mockBloomFilter(),
+            mock(RedissonClient::class.java),
+            mock(StringRedisTemplate::class.java),
+            mock(GroupService::class.java),
+            mailCodeService,
+        )
+        ReflectionTestUtils.setField(service, "baseMapper", userMapper)
+        `when`(userMapper.selectOne(any())).thenReturn(UserDO().apply { username = "alice"; mail = "alice@example.com" })
+        `when`(userMapper.update(any(), any())).thenReturn(1)
+        UserContext.setUsername("alice")
+        return service
+    }
+
+    private fun updateRequest(mail: String?, code: String? = null): UserUpdateReqDTO = UserUpdateReqDTO().apply {
+        username = "alice"
+        this.mail = mail
+        this.code = code
+    }
+
+    @Test
+    fun updateWithUnchangedMailNeedsNoCode() {
+        val mailCodeService = mock(MailCodeService::class.java)
+        val userMapper = mock(UserMapper::class.java)
+        val service = updateServiceWithMailVerify(mailCodeService, userMapper)
+
+        service.updateByUsername(updateRequest(" ALICE@example.com "))
+
+        verify(mailCodeService, never()).verifyMailCode(anyString(), anyString())
+        val userCaptor = ArgumentCaptor.forClass(UserDO::class.java)
+        verify(userMapper).update(userCaptor.capture(), any())
+        assertEquals("alice@example.com", userCaptor.value.mail)
+    }
+
+    @Test
+    fun updateToAnotherUsersMailIsRejected() {
+        val mailCodeService = mock(MailCodeService::class.java)
+        val userMapper = mock(UserMapper::class.java)
+        val service = updateServiceWithMailVerify(mailCodeService, userMapper)
+        `when`(mailCodeService.isMailRegistered("bob@example.com")).thenReturn(true)
+
+        assertThrows(ClientException::class.java) { service.updateByUsername(updateRequest("bob@example.com", "123456")) }
+
+        verify(mailCodeService, never()).verifyMailCode(anyString(), anyString())
+        verify(userMapper, never()).update(any(), any())
+    }
+
+    @Test
+    fun updateToNewMailRequiresValidCode() {
+        val mailCodeService = mock(MailCodeService::class.java)
+        val userMapper = mock(UserMapper::class.java)
+        val service = updateServiceWithMailVerify(mailCodeService, userMapper)
+        `when`(mailCodeService.verifyMailCode("new@example.com", "000000"))
+            .thenThrow(ClientException("邮箱验证码错误或已过期"))
+
+        assertThrows(ClientException::class.java) { service.updateByUsername(updateRequest("New@Example.com", "000000")) }
+        verify(userMapper, never()).update(any(), any())
+
+        service.updateByUsername(updateRequest("new@example.com", "123456"))
+        verify(mailCodeService).verifyMailCode("new@example.com", "123456")
+        verify(userMapper).update(any(), any())
     }
 }

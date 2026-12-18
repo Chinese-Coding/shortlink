@@ -1,6 +1,19 @@
 server:
   port: 8068
 
+# Actuator 单独用 8069 端口，本地只监听回环地址
+management:
+  server:
+    port: 8069
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    mail:
+      enabled: false
+
 spring:
   main:
     keep-alive: ${spring.threads.virtual.enabled:true}
@@ -29,8 +42,13 @@ springdoc:
   paths-to-match: /api/short-link/v1/**
 
 short-link:
+  # 注册邮箱验证码。本地没有配置 spring.mail 时验证码只打印到日志
+  mail-verify:
+    enable: ${MAIL_VERIFY_ENABLE:false}
   domain:
     default: 127.0.0.1:8068
+    # 返回给前端的短链接协议，部署了 HTTPS 时改为 https
+    scheme: http
     # default: go.chanler.dev
   shortcode:
     segmentStep: 10000

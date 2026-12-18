@@ -1,6 +1,20 @@
 server:
   port: 8068
 
+# Actuator 单独用 8069 端口：业务端口 8068 上没有 /actuator/**，Caddy 只转发 8068，
+# docker-compose 也不映射 8069，只有容器内的健康检查能访问
+management:
+  server:
+    port: 8069
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    # 邮件服务抖动只影响注册验证码，不应把整个应用标成 DOWN
+    mail:
+      enabled: false
+
 spring:
   main:
     keep-alive: ${spring.threads.virtual.enabled:false}
@@ -20,6 +34,20 @@ spring:
       host: shortlink-redis
       port: 6379
       password: ${REDIS_PASSWORD:YourStrongPassword}
+  # 注册验证码发信（SMTP）。阿里云封禁出站 25 端口，使用 465 + SSL
+  mail:
+    host: ${MAIL_HOST:smtpdm.aliyun.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    # 阿里云邮件推送填控制台为发信地址设置的 SMTP 密码；QQ/163 邮箱填“授权码”
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 springdoc:
   api-docs:
@@ -29,8 +57,12 @@ springdoc:
   paths-to-match: /api/short-link/v1/**
 
 short-link:
+  mail-verify:
+    enable: ${MAIL_VERIFY_ENABLE:false}
   domain:
     default: ${SHORTLINK_DOMAIN:localhost:8068}
+    # 返回给前端的短链接协议，前面有 Caddy 等提供 HTTPS 时设为 https
+    scheme: ${SHORTLINK_SCHEME:http}
   rate-limit:
     create:
       enable: true

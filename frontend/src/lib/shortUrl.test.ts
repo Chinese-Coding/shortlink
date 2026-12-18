@@ -6,6 +6,10 @@ describe("toAbsoluteShortUrl", () => {
     expect(toAbsoluteShortUrl("127.0.0.1:8068/eVQVu9")).toBe("http://127.0.0.1:8068/eVQVu9");
   });
 
+  it("uses https when the page is served over https", () => {
+    expect(toAbsoluteShortUrl("shortlink.xin/eVQVu9", "https:")).toBe("https://shortlink.xin/eVQVu9");
+  });
+
   it("preserves existing HTTP protocols", () => {
     expect(toAbsoluteShortUrl("http://example.com/a")).toBe("http://example.com/a");
     expect(toAbsoluteShortUrl("https://example.com/a")).toBe("https://example.com/a");

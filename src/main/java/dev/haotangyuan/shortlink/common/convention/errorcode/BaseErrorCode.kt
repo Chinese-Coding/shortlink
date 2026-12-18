@@ -19,6 +19,10 @@ enum class BaseErrorCode(private val errorCode: String, private val errorMessage
     PASSWORD_VERIFY_ERROR("A000120", "密码校验失败"),
     PASSWORD_SHORT_ERROR("A000121", "密码长度不够"),
     PHONE_VERIFY_ERROR("A000151", "手机格式校验失败"),
+    MAIL_VERIFY_ERROR("A000160", "邮箱格式校验失败"),
+    MAIL_EXIST_ERROR("A000161", "邮箱已被注册"),
+    MAIL_CODE_ERROR("A000162", "邮箱验证码错误或已过期"),
+    MAIL_CODE_TOO_FREQUENT("A000163", "验证码发送太频繁，请稍后再试"),
 
     // ========== 二级宏观错误码 用户登陆错误 ==========
     USER_TOKEN_FAIL("A000200", "用户身份验证失败"),

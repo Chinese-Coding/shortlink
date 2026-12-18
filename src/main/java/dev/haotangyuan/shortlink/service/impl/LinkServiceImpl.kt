@@ -105,6 +105,10 @@ class LinkServiceImpl(
     @field:Value($$"${short-link.domain.default}")
     private lateinit var createLinkDefaultDomain: String
 
+    /** 返回给前端的短链接协议，部署了 HTTPS 时配置为 https */
+    @field:Value($$"${short-link.domain.scheme:http}")
+    private var shortLinkScheme: String = "http"
+
     /**
      * 创建短链接，依次校验分组和请求参数、生成短码并写入详情和路由记录。
      * 两张表在同一事务内写入，事务提交后预热 Redis 跳转缓存。
@@ -177,7 +181,7 @@ class LinkServiceImpl(
         // 事务提交后写入跳转映射并清理空值缓存。预热失败仅记录日志。
         warmRedirectCacheAfterCommit(fullShortUrl, originUrl, linkCreateReqDTO.validDate)
         return LinkCreateVO(
-            fullShortUrl = "http://" + shortLinkDO.fullShortUrl,
+            fullShortUrl = "$shortLinkScheme://" + shortLinkDO.fullShortUrl,
             originUrl = linkCreateReqDTO.originUrl,
             gid = linkCreateReqDTO.gid,
         )
@@ -311,7 +315,7 @@ class LinkServiceImpl(
 
         return resultPage.convert { each ->
             val bean = BeanUtil.toBean(each, LinkPageVO::class.java)
-            bean.domain = "http://" + bean.domain
+            bean.domain = "$shortLinkScheme://" + bean.domain
 
             val todayStats = todayStatsMap[each.fullShortUrl]
             if (todayStats != null) {

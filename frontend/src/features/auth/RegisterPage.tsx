@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Ca
 import { Field } from "../../components/ui/Field";
 import { Input } from "../../components/ui/Input";
 import { useToast } from "../../components/ui/Toast";
+import { useMailCode } from "./useMailCode";
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -16,12 +17,25 @@ export function RegisterPage() {
     realName: "",
     phone: "",
     mail: "",
+    code: "",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const mailCode = useMailCode();
+  const { mailVerifyRequired } = mailCode;
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function sendCode() {
+    setError("");
+    try {
+      await mailCode.send(form.mail);
+      notify("验证码已发送，请查收邮件", "success");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "验证码发送失败");
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -35,6 +49,10 @@ export function RegisterPage() {
       setError("密码长度应为 8-72 个字符");
       return;
     }
+    if (mailVerifyRequired && (!form.mail.trim() || !form.code.trim())) {
+      setError("请填写邮箱和验证码");
+      return;
+    }
     setLoading(true);
     try {
       await adminApi.register({
@@ -43,6 +61,7 @@ export function RegisterPage() {
         realName: form.realName.trim() || undefined,
         phone: form.phone.trim() || undefined,
         mail: form.mail.trim() || undefined,
+        code: mailVerifyRequired ? form.code.trim() : undefined,
       });
       notify("注册成功，请登录", "success");
       navigate("/login");
@@ -92,13 +111,35 @@ export function RegisterPage() {
                 />
               </Field>
             </div>
-            <Field label="邮箱">
+            <Field label={mailVerifyRequired ? "邮箱（必填）" : "邮箱"}>
               <Input
+                type="email"
                 value={form.mail}
                 autoComplete="email"
                 onChange={(event) => update("mail", event.target.value)}
               />
             </Field>
+            {mailVerifyRequired ? (
+              <Field label="邮箱验证码">
+                <div className="flex gap-2">
+                  <Input
+                    value={form.code}
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    onChange={(event) => update("code", event.target.value.replace(/\D/g, ""))}
+                  />
+                  <Button
+                    variant="secondary"
+                    className="shrink-0"
+                    disabled={!mailCode.canSend}
+                    onClick={sendCode}
+                  >
+                    {mailCode.buttonLabel}
+                  </Button>
+                </div>
+              </Field>
+            ) : null}
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
             <Button type="submit" disabled={loading}>
               {loading ? "注册中" : "注册"}

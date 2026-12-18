@@ -32,6 +32,11 @@ open class UserRegisterReqDTO {
      */
     open var mail: String? = null
 
+    /**
+     * 邮箱验证码，开启注册邮箱验证时必填
+     */
+    open var code: String? = null
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is UserRegisterReqDTO || !other.canEqual(this)) return false
@@ -39,7 +44,8 @@ open class UserRegisterReqDTO {
             password == other.password &&
             realName == other.realName &&
             phone == other.phone &&
-            mail == other.mail
+            mail == other.mail &&
+            code == other.code
     }
 
     protected open fun canEqual(other: Any?): Boolean = other is UserRegisterReqDTO
@@ -51,9 +57,10 @@ open class UserRegisterReqDTO {
         result = result * 59 + (realName?.hashCode() ?: 43)
         result = result * 59 + (phone?.hashCode() ?: 43)
         result = result * 59 + (mail?.hashCode() ?: 43)
+        result = result * 59 + (code?.hashCode() ?: 43)
         return result
     }
 
     override fun toString(): String =
-        "UserRegisterReqDTO(username=$username, password=$password, realName=$realName, phone=$phone, mail=$mail)"
+        "UserRegisterReqDTO(username=$username, password=$password, realName=$realName, phone=$phone, mail=$mail, code=$code)"
 }

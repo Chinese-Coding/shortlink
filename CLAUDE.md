@@ -18,6 +18,11 @@ java -jar target/shortlink-all-1.0-SNAPSHOT.jar
 docker build -f docker/Dockerfile -t shortlink:local .
 docker compose --env-file .env -f docker/docker-compose.yml up -d
 
+# 生产环境用 Caddy 反向代理 + 自动 HTTPS，配置在根目录 Caddyfile；打包前先 scripts/build-frontend.sh（static/app 不进 git）
+
+# 健康检查：Actuator 只开在管理端口 8069（本地只监听 127.0.0.1，Docker 不映射），业务端口 8068 上没有 /actuator/**
+curl http://localhost:8069/actuator/health
+
 # Frontend dev
 cd frontend && npm install && npm run dev  # http://localhost:5173/app
 ```
@@ -49,6 +54,7 @@ High-performance URL shortener. Spring Boot 4 backend + React frontend.
 | `StatsConsumer` | Redis Stream 消费统计消息，Lua 脚本计算 UV/UIP |
 | `GroupService` | 短链接分组管理 |
 | `UserService` | 用户注册、登录、Token 管理 |
+| `MailCodeService` | 邮箱验证码（注册、修改邮箱）：发送、限频、校验 |
 | `RecycleBinService` | 回收站管理 |
 | `SuperAdminService` | 超管：用户管理、下架短链接、审计日志 |
 | `PermissionInterceptor` | 超管路径权限拦截，默认拒绝 |
@@ -99,12 +105,23 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 - `GET /user/{username}` 返回 `role` 和 `permissions`，前端按权限码显示超管页面（`frontend/src/features/super/`），真正的校验仍在后端。
 - 禁用用户不改链接状态，而是把其分组 gid 写进 Redis 集合 `short-link:banned-gids` 并清跳转缓存；`restoreUrl` 读库时检查该集合。启用用户时从集合移除。
 
+### Mail Verification
+
+- 开关 `short-link.mail-verify.enable`（环境变量 `MAIL_VERIFY_ENABLE`，默认 false）。开启后注册必须带 `mail` 和 `code`，邮箱唯一；`PUT /user` 把邮箱改成别的地址时也必须带发到新邮箱的 `code`，防止抢占别人的邮箱。注册和改邮箱共用发送接口。
+- `GET /user/register-options`、`POST /user/mail-code` 不需要登录，写在 `UserTransmitFilter.ignoreUri`。
+- Redis key 前缀 `short-link:mail-code:`。限频用 `lua/mail_code_send.lua`（同邮箱冷却、单 IP 和全站每日上限），校验用 `lua/mail_code_verify.lua`（正确即删除，输错 `maxAttempts` 次作废）。
+- 单 IP 限制依赖 `X-Forwarded-For` 由反向代理覆盖而不是追加；全站每日上限兜底伪造 IP 的情况。
+- 邮箱统一 `MailAddressUtil.normalize`（trim + 小写）后再存库、查重、拼 key。mail 列是 ShardingSphere AES 加密列，等值查询可用，但没有唯一索引。
+- 容器里没有 `JavaMailSender`（没配 `spring.mail.host`）时只把验证码打印到日志，本地 `application.yaml` 就是这种情况；Docker 配置走阿里云邮件推送 SMTP（`smtpdm.aliyun.com:465`，SSL），发件人即 `MAIL_USERNAME`（控制台创建的发信地址）。
+
 ## Environment Variables
 
 See `.env.example`. Key ones:
 - `POSTGRES_PASSWORD` — PostgreSQL Docker password
 - `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` — Redis
 - `SERVER_PORT` — 默认 8068
+- `SHORTLINK_DOMAIN`、`SHORTLINK_SCHEME` — 短链接域名和返回给前端的协议（`short-link.domain.scheme`，默认 http，前面有 HTTPS 反向代理时设为 https）
+- `MAIL_VERIFY_ENABLE`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD` — 注册邮箱验证码（SMTP）
 
 ## Conventions
 

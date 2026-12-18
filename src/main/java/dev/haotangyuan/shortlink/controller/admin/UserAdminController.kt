@@ -3,13 +3,18 @@ package dev.haotangyuan.shortlink.controller.admin
 import cn.hutool.core.bean.BeanUtil
 import dev.haotangyuan.shortlink.common.convention.result.Result
 import dev.haotangyuan.shortlink.common.convention.result.Results
+import dev.haotangyuan.shortlink.dto.req.MailCodeSendReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserLoginReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserRegisterReqDTO
 import dev.haotangyuan.shortlink.dto.req.UserUpdateReqDTO
+import dev.haotangyuan.shortlink.toolkit.LinkUtil
+import dev.haotangyuan.shortlink.vo.RegisterOptionsVO
 import dev.haotangyuan.shortlink.vo.UserActualVO
 import dev.haotangyuan.shortlink.vo.UserLoginVO
 import dev.haotangyuan.shortlink.vo.UserVO
+import dev.haotangyuan.shortlink.service.MailCodeService
 import dev.haotangyuan.shortlink.service.UserService
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.web.bind.annotation.*
 
 /**
@@ -18,7 +23,10 @@ import org.springframework.web.bind.annotation.*
  * @author haotangyuan
  */
 @RestController
-class UserAdminController(private val userService: UserService) {
+class UserAdminController(
+    private val userService: UserService,
+    private val mailCodeService: MailCodeService,
+) {
 
     /**
      * 根据用户名查找用户
@@ -40,6 +48,22 @@ class UserAdminController(private val userService: UserService) {
     @GetMapping("/api/short-link/admin/v1/user/exists")
     fun existsByUsername(@RequestParam("username") username: String): Result<Boolean?> =
         Results.success(userService.existsByUsername(username))
+
+    /**
+     * 注册页配置：是否要求邮箱验证码
+     */
+    @GetMapping("/api/short-link/admin/v1/user/register-options")
+    fun registerOptions(): Result<RegisterOptionsVO> =
+        Results.success(RegisterOptionsVO(mailVerifyRequired = mailCodeService.isEnabled()))
+
+    /**
+     * 发送邮箱验证码（注册和修改邮箱共用）
+     */
+    @PostMapping("/api/short-link/admin/v1/user/mail-code")
+    fun sendMailCode(@RequestBody requestParam: MailCodeSendReqDTO, request: HttpServletRequest): Result<Void> {
+        mailCodeService.sendMailCode(requestParam.mail, LinkUtil.getActualIp(request))
+        return Results.success()
+    }
 
     /**
      * 用户注册

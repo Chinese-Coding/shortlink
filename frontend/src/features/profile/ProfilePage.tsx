@@ -7,6 +7,7 @@ import { Field } from "../../components/ui/Field";
 import { Input } from "../../components/ui/Input";
 import { useToast } from "../../components/ui/Toast";
 import { useAuth } from "../../store/auth";
+import { normalizeMail, useMailCode } from "../auth/useMailCode";
 
 export function ProfilePage() {
   const { user, username, refreshUser } = useAuth();
@@ -17,7 +18,12 @@ export function ProfilePage() {
     realName: "",
     phone: "",
     mail: "",
+    code: "",
   });
+  const mailCode = useMailCode();
+  // 开启邮箱验证且邮箱改成了别的地址时，需要向新邮箱发验证码
+  const mailChanged = form.mail.trim() !== "" && normalizeMail(form.mail) !== normalizeMail(user?.mail);
+  const needMailCode = mailCode.mailVerifyRequired && mailChanged;
 
   useEffect(() => {
     if (user) {
@@ -40,10 +46,11 @@ export function ProfilePage() {
         realName: form.realName.trim() || undefined,
         phone: form.phone.includes("*") ? undefined : form.phone.trim() || undefined,
         mail: form.mail.trim() || undefined,
+        code: needMailCode ? form.code.trim() : undefined,
       }),
     onSuccess: async () => {
       await refreshUser();
-      setForm((current) => ({ ...current, password: "" }));
+      setForm((current) => ({ ...current, password: "", code: "" }));
       notify("资料已更新", "success");
     },
   });
@@ -52,8 +59,21 @@ export function ProfilePage() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  async function sendCode() {
+    try {
+      await mailCode.send(form.mail);
+      notify("验证码已发送到新邮箱，请查收", "success");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "验证码发送失败", "error");
+    }
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (needMailCode && !form.code.trim()) {
+      notify("修改邮箱需要先获取并填写新邮箱收到的验证码", "error");
+      return;
+    }
     updateMutation.mutate();
   }
 
@@ -84,8 +104,24 @@ export function ProfilePage() {
               </Field>
             </div>
             <Field label="邮箱">
-              <Input value={form.mail} onChange={(event) => update("mail", event.target.value)} />
+              <Input type="email" value={form.mail} onChange={(event) => update("mail", event.target.value)} />
             </Field>
+            {needMailCode ? (
+              <Field label="新邮箱验证码">
+                <div className="flex gap-2">
+                  <Input
+                    value={form.code}
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    onChange={(event) => update("code", event.target.value.replace(/\D/g, ""))}
+                  />
+                  <Button variant="secondary" className="shrink-0" disabled={!mailCode.canSend} onClick={sendCode}>
+                    {mailCode.buttonLabel}
+                  </Button>
+                </div>
+              </Field>
+            ) : null}
             {updateMutation.error ? (
               <p className="text-sm text-red-600">
                 {updateMutation.error instanceof Error ? updateMutation.error.message : "更新失败"}
