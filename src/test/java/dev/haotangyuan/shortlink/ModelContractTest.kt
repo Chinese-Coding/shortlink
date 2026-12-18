@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.util.Date
 
@@ -78,6 +79,20 @@ class ModelContractTest {
         assertNotNull(user.createTime)
         assertNotNull(user.updateTime)
         assertEquals(0, user.delFlag)
+    }
+
+    @Test
+    fun userCopyOnlyIncludesConstructorProperties() {
+        val user = UserDO(username = "alice").apply {
+            role = "USER"
+            status = 1
+            createTime = Date(0)
+        }
+        val copy = user.copy()
+        assertEquals("alice", copy.username)
+        assertNull(copy.role)
+        assertNull(copy.status)
+        assertNull(copy.createTime)
     }
 
     @Test
