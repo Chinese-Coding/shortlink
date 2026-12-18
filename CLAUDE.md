@@ -127,6 +127,9 @@ See `.env.example`. Key ones:
 
 - 源码全部是 Kotlin，仍放在 `src/main/java/` 和 `src/test/java/` 下（Maven 的 Kotlin/javac 混编配置保留）。
 - 用 Kotlin 属性和主构造器代替 Lombok；logger 放在伴生对象里（继承 MyBatis-Plus `ServiceImpl` 的类命名为 `logger`，避免与其 `log` 字段冲突）。
+- 按字段比较的 VO、DTO、DO 优先用 `data class`，只把参与比较的属性放进主构造器。MyBatis-Plus 实体保留可写属性和无参构造能力。
+- `data class` 生成的比较、字符串输出和 `copy()` 只涵盖主构造器属性。不要用 `copy()` 复制完整实体，继承的时间字段和 `UserDO` 的 `role`、`status` 会丢失。
+- 继承 `BaseDO`、`PageReqDTO` 并独立比较自身属性的子类需覆写 `canEqual()`，保证父子类比较对称。`LinkAccessLogsDO` 还要比较父类字段，保留自定义实现。
 - 注解按需加 use-site target（`@field:`、`@param:`），`@Value` 里的 `$` 需要转义。
 - MyBatis-Plus for DB access (`BaseMapper`, `LambdaQueryWrapper`)
 - 统一响应 `Result<T>`，错误码 `ErrorCode` 枚举
