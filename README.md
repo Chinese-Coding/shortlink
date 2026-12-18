@@ -147,6 +147,8 @@ cd frontend && npm install && npm run dev
 - **Swagger UI**：http://127.0.0.1:8068/swagger-ui/index.html
 - **MCP 端点**：http://127.0.0.1:8068/api/mcp
 
+接口文档（Scalar、Swagger UI）只在本地默认开启。Docker 部署默认关闭，公网上访问这三个地址会返回 404。
+
 ### 可选启用注册邮箱验证码
 
 在 `.env` 中设置 `MAIL_VERIFY_ENABLE=true` 和 `MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD`，再重建应用容器。开启后注册必须填写邮箱，并输入发到该邮箱的 6 位验证码，一个邮箱只能注册一个账号；在个人设置里把邮箱改成别的地址时，也要输入发到新邮箱的验证码。
@@ -156,6 +158,12 @@ cd frontend && npm install && npm run dev
 - 阿里云服务器默认封禁出站 25 端口，端口用 465（SSL）。
 - 本地运行（`application.yaml`）没有配置 `spring.mail`，开启后验证码只打印到应用日志，方便调试。
 - 频率限制、有效期等参数见 `short-link.mail-verify`（`MailVerifyProperties`）。
+
+### 可选启用接口文档
+
+接口文档（`/v3/api-docs`、Swagger UI、`/scalar.html`）不需要登录，默认只在本地开启，Docker 部署默认关闭：公网开着等于把全部接口和参数公开。
+
+临时排查时，在 `.env` 中设置 `API_DOCS_ENABLED=true` 并重建应用容器，同时去掉 `Caddyfile` 里对应的 404 规则（边缘还有一层拦截），排查完记得改回来。
 
 ### 可选启用虚拟线程
 

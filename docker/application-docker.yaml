@@ -49,10 +49,15 @@ spring:
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
 
+# 接口文档默认关闭：/v3/api-docs、Swagger UI、/scalar.html 都不需要登录，
+# 开着等于把全部接口和参数公开给所有人。临时排查时设 API_DOCS_ENABLED=true，
+# 这时 Caddyfile 里的边缘拦截也要一并去掉
 springdoc:
   api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
     path: /swagger-ui.html
   paths-to-match: /api/short-link/v1/**
 

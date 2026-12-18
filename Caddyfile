@@ -11,6 +11,11 @@
 	# 根路径跳到前端
 	redir / /app/ 302
 
+	# 接口文档在应用层已默认关闭（API_DOCS_ENABLED），这里在边缘再挡一层，
+	# 应用侧被误开时文档也不会直接暴露到公网。临时开放需同时去掉这条规则
+	@api_docs path /v3/api-docs /v3/api-docs/* /swagger-ui.html /swagger-ui/* /scalar.html
+	respond @api_docs 404
+
 	request_body {
 		max_size 10MB
 	}
