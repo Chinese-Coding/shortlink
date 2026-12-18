@@ -5,41 +5,19 @@ package dev.haotangyuan.shortlink.vo
  *
  * @author haotangyuan
  */
-open class LinkBaseInfoVO(
+data class LinkBaseInfoVO(
     /**
      * 描述信息
      */
-    open var describe: String? = null,
+    var describe: String? = null,
 
     /**
      * 原始链接
      */
-    open var originUrl: String? = null,
+    var originUrl: String? = null,
 
     /**
      * 短链接
      */
-    open var fullShortUrl: String? = null,
-) {
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is LinkBaseInfoVO || !other.canEqual(this)) return false
-        return describe == other.describe &&
-            originUrl == other.originUrl &&
-            fullShortUrl == other.fullShortUrl
-    }
-
-    protected open fun canEqual(other: Any?): Boolean = other is LinkBaseInfoVO
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (describe?.hashCode() ?: 43)
-        result = result * 59 + (originUrl?.hashCode() ?: 43)
-        result = result * 59 + (fullShortUrl?.hashCode() ?: 43)
-        return result
-    }
-
-    override fun toString(): String =
-        "LinkBaseInfoVO(describe=$describe, originUrl=$originUrl, fullShortUrl=$fullShortUrl)"
-}
+    var fullShortUrl: String? = null,
+)
