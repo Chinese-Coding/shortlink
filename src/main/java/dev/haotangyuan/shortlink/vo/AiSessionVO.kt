@@ -5,48 +5,24 @@ import java.util.Date
 /**
  * AI 会话列表返回对象
  */
-open class AiSessionVO(
+data class AiSessionVO(
     /**
      * 会话 UUID
      */
-    open var sessionId: String? = null,
+    var sessionId: String? = null,
 
     /**
      * 会话标题
      */
-    open var title: String? = null,
+    var title: String? = null,
 
     /**
      * 创建时间
      */
-    open var createTime: Date? = null,
+    var createTime: Date? = null,
 
     /**
      * 更新时间（最后一条消息时间）
      */
-    open var updateTime: Date? = null,
-) {
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is AiSessionVO || !other.canEqual(this)) return false
-        return sessionId == other.sessionId &&
-            title == other.title &&
-            createTime == other.createTime &&
-            updateTime == other.updateTime
-    }
-
-    protected open fun canEqual(other: Any?): Boolean = other is AiSessionVO
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (sessionId?.hashCode() ?: 43)
-        result = result * 59 + (title?.hashCode() ?: 43)
-        result = result * 59 + (createTime?.hashCode() ?: 43)
-        result = result * 59 + (updateTime?.hashCode() ?: 43)
-        return result
-    }
-
-    override fun toString(): String =
-        "AiSessionVO(sessionId=$sessionId, title=$title, createTime=$createTime, updateTime=$updateTime)"
-}
+    var updateTime: Date? = null,
+)

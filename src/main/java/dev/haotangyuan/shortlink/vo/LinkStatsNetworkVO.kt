@@ -5,41 +5,19 @@ package dev.haotangyuan.shortlink.vo
  *
  * @author haotangyuan
  */
-open class LinkStatsNetworkVO(
+data class LinkStatsNetworkVO(
     /**
      * 统计
      */
-    open var cnt: Int? = null,
+    var cnt: Int? = null,
 
     /**
      * 访问网络
      */
-    open var network: String? = null,
+    var network: String? = null,
 
     /**
      * 占比
      */
-    open var ratio: Double? = null,
-) {
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is LinkStatsNetworkVO || !other.canEqual(this)) return false
-        return cnt == other.cnt &&
-            network == other.network &&
-            java.util.Objects.equals(ratio, other.ratio)
-    }
-
-    protected open fun canEqual(other: Any?): Boolean = other is LinkStatsNetworkVO
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (cnt?.hashCode() ?: 43)
-        result = result * 59 + (network?.hashCode() ?: 43)
-        result = result * 59 + (ratio?.hashCode() ?: 43)
-        return result
-    }
-
-    override fun toString(): String =
-        "LinkStatsNetworkVO(cnt=$cnt, network=$network, ratio=$ratio)"
-}
+    var ratio: Double? = null,
+)

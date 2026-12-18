@@ -5,34 +5,14 @@ package dev.haotangyuan.shortlink.vo
  *
  * @author haotangyuan
  */
-open class LinkBatchCreateVO(
+data class LinkBatchCreateVO(
     /**
      * 成功数量
      */
-    open var total: Int? = null,
+    var total: Int? = null,
 
     /**
      * 批量创建返回参数
      */
-    open var baseLinkInfos: MutableList<LinkBaseInfoVO>? = null,
-) {
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is LinkBatchCreateVO || !other.canEqual(this)) return false
-        return total == other.total &&
-            baseLinkInfos == other.baseLinkInfos
-    }
-
-    protected open fun canEqual(other: Any?): Boolean = other is LinkBatchCreateVO
-
-    override fun hashCode(): Int {
-        var result = 1
-        result = result * 59 + (total?.hashCode() ?: 43)
-        result = result * 59 + (baseLinkInfos?.hashCode() ?: 43)
-        return result
-    }
-
-    override fun toString(): String =
-        "LinkBatchCreateVO(total=$total, baseLinkInfos=$baseLinkInfos)"
-}
+    var baseLinkInfos: MutableList<LinkBaseInfoVO>? = null,
+)
