@@ -34,10 +34,14 @@ spring:
       host: 127.0.0.1
       port: 6379
 
+# 接口文档：/v3/api-docs、Swagger UI、/scalar.html，由同一个开关控制。
+# 本地开发默认开启；Docker 生产环境默认关闭，见 docker/application-docker.yaml
 springdoc:
   api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
     path: /swagger-ui.html
   paths-to-match: /api/short-link/v1/**
 

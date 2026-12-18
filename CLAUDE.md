@@ -92,6 +92,13 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 - **Core 接口** (`/api/short-link/v1/*`)：API Token（后台创建）
 - **短链跳转** (`/{短码}`)：无需认证
 
+### API 文档
+
+- `/v3/api-docs`、Swagger UI（`/swagger-ui.html`）、`/scalar.html` 都不需要登录，由 `API_DOCS_ENABLED` 一个开关控制，同时写进 `springdoc.api-docs.enabled` 和 `springdoc.swagger-ui.enabled`。
+- 本地 `application.yaml` 默认 true，Docker `application-docker.yaml` 默认 false：公网开着等于把全部接口和参数公开。
+- `ScalarController` 用 `@ConditionalOnProperty(springdoc.api-docs.enabled)` 跟着开关注册，关闭时不暴露这个页面。
+- `Caddyfile` 在边缘对这三个路径返回 404 做第二层拦截；临时开放接口文档要同时改应用开关和 Caddy。
+
 ### Roles & Permissions
 
 - 角色存在 `t_user.role`：`USER`（默认）和 `SUPER_ADMIN`。账号状态存在 `t_user.status`：0 正常，1 已禁用。
@@ -122,6 +129,7 @@ See `.env.example`. Key ones:
 - `SERVER_PORT` — 默认 8068
 - `SHORTLINK_DOMAIN`、`SHORTLINK_SCHEME` — 短链接域名和返回给前端的协议（`short-link.domain.scheme`，默认 http，前面有 HTTPS 反向代理时设为 https）
 - `MAIL_VERIFY_ENABLE`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD` — 注册邮箱验证码（SMTP）
+- `API_DOCS_ENABLED` — 接口文档开关（`/v3/api-docs`、Swagger UI、`/scalar.html`），Docker 默认 false，本地默认 true
 
 ## Conventions
 
