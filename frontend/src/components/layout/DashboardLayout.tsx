@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { Button } from "../ui/Button";
 import { PERMISSION } from "../../api/types";
 import { useAuth } from "../../store/auth";
@@ -46,8 +47,8 @@ const superNavItems = [
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100",
-    isActive && "bg-blue-50 text-blue-700",
+    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle",
+    isActive && "bg-accent-bg text-accent-strong",
   );
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -62,10 +63,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-5 py-5">
-        <div className="text-lg font-semibold text-slate-950">ShortLink</div>
-        <div className="mt-1 truncate text-sm text-slate-500">{user?.realName || user?.username}</div>
+    <div className="flex h-full flex-col border-r border-divider bg-surface">
+      <div className="border-b border-subtle px-5 py-5">
+        <div className="text-lg font-semibold text-heading">ShortLink</div>
+        <div className="mt-1 truncate text-sm text-muted">{user?.realName || user?.username}</div>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {visibleItems.map((item) => (
@@ -82,7 +83,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
         {visibleSuperItems.length ? (
           <>
-            <div className="px-3 pb-1 pt-4 text-xs font-medium text-slate-400">系统管理</div>
+            <div className="px-3 pb-1 pt-4 text-xs font-medium text-faint">系统管理</div>
             {visibleSuperItems.map((item) => (
               <NavLink key={item.to} to={item.to} onClick={onNavigate} className={navLinkClassName}>
                 <item.icon className="h-4 w-4" />
@@ -92,7 +93,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </>
         ) : null}
       </nav>
-      <div className="border-t border-slate-100 p-3">
+      <div className="border-t border-subtle p-3">
         <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>
           <LogOut className="h-4 w-4" />
           退出登录
@@ -106,7 +107,7 @@ export function DashboardLayout() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-canvas">
       <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">
         <Sidebar />
       </aside>
@@ -124,17 +125,17 @@ export function DashboardLayout() {
         </div>
       ) : null}
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-divider bg-surface px-4 lg:px-8">
           <Button variant="ghost" className="h-9 w-9 px-0 lg:hidden" onClick={() => setOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
-          <div className="text-sm font-medium text-slate-600">短链接控制台</div>
+          <div className="text-sm font-medium text-secondary">短链接控制台</div>
           {open ? (
             <Button variant="ghost" className="h-9 w-9 px-0 lg:hidden" onClick={() => setOpen(false)}>
               <X className="h-5 w-5" />
             </Button>
           ) : (
-            <div className="h-9 w-9 lg:hidden" />
+            <ThemeToggle />
           )}
         </header>
         <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">

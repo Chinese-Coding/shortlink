@@ -22,13 +22,13 @@ export function TrendChart({ data = [] }: { data?: LinkStatsDailyVO[] }) {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 288 }}>
               <LineChart data={data}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Line type="monotone" dataKey="pv" name="PV" stroke="#2563eb" strokeWidth={2} />
-                <Line type="monotone" dataKey="uv" name="UV" stroke="#059669" strokeWidth={2} />
-                <Line type="monotone" dataKey="uip" name="UIP" stroke="#d97706" strokeWidth={2} />
+                <CartesianGrid stroke="var(--color-divider)" strokeDasharray="3 3" />
+                <XAxis stroke="var(--color-muted)" dataKey="date" />
+                <YAxis stroke="var(--color-muted)" allowDecimals={false} />
+                <Tooltip contentStyle={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-divider)" }} />
+                <Line type="monotone" dataKey="pv" name="PV" stroke="var(--chart-1)" strokeWidth={2} />
+                <Line type="monotone" dataKey="uv" name="UV" stroke="var(--chart-2)" strokeWidth={2} />
+                <Line type="monotone" dataKey="uip" name="UIP" stroke="var(--chart-3)" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </div>

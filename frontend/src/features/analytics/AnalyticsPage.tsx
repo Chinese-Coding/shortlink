@@ -60,8 +60,8 @@ export function AnalyticsPage() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">数据统计</h1>
-        <p className="mt-1 text-sm text-slate-500">按分组或单条短链接查看访问数据</p>
+        <h1 className="text-2xl font-semibold text-heading">数据统计</h1>
+        <p className="mt-1 text-sm text-muted">按分组或单条短链接查看访问数据</p>
       </div>
       <Card>
         <CardContent className="grid gap-4 lg:grid-cols-[220px_1fr_auto]">

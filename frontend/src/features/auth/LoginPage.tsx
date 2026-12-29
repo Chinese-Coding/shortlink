@@ -63,7 +63,7 @@ export function LoginPage() {
                 />
                 <button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:bg-slate-100"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:bg-subtle"
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "隐藏密码" : "显示密码"}
                 >
@@ -71,14 +71,14 @@ export function LoginPage() {
                 </button>
               </div>
             </Field>
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p className="text-sm text-error">{error}</p> : null}
             <Button type="submit" disabled={loading}>
               {loading ? "登录中" : "登录"}
             </Button>
           </form>
-          <p className="mt-4 text-center text-sm text-slate-500">
+          <p className="mt-4 text-center text-sm text-muted">
             没有账号？{" "}
-            <Link className="font-medium text-blue-600" to="/register">
+            <Link className="font-medium text-accent" to="/register">
               去注册
             </Link>
           </p>

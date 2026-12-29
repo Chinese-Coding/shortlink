@@ -37,9 +37,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             className={cn(
               "rounded-lg border px-4 py-3 text-sm shadow-lg",
-              toast.tone === "success" && "border-emerald-200 bg-emerald-50 text-emerald-900",
-              toast.tone === "error" && "border-red-200 bg-red-50 text-red-900",
-              toast.tone === "info" && "border-slate-200 bg-white text-slate-900",
+              toast.tone === "success" && "border-success-border bg-success-bg text-success",
+              toast.tone === "error" && "border-error-border bg-error-bg text-error",
+              toast.tone === "info" && "border-divider bg-surface text-strong",
             )}
           >
             {toast.message}

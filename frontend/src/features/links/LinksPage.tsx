@@ -75,8 +75,8 @@ export function LinksPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">链接管理</h1>
-          <p className="mt-1 text-sm text-slate-500">按分组筛选、编辑和回收短链接</p>
+          <h1 className="text-2xl font-semibold text-heading">链接管理</h1>
+          <p className="mt-1 text-sm text-muted">按分组筛选、编辑和回收短链接</p>
         </div>
         <Link className={buttonClassName()} to="/dashboard/links/create">
           <Plus className="h-4 w-4" />
@@ -107,7 +107,7 @@ export function LinksPage() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
+                  <thead className="border-b border-divider text-muted">
                     <tr>
                       <th className="py-3">短链接</th>
                       <th className="py-3">原始链接</th>
@@ -120,20 +120,20 @@ export function LinksPage() {
                     {links.map((link) => {
                       const absoluteShortUrl = toAbsoluteShortUrl(link.fullShortUrl);
                       return (
-                      <tr key={link.id} className="border-b border-slate-100">
+                      <tr key={link.id} className="border-b border-subtle">
                         <td className="py-3">
-                          <div className="max-w-[240px] truncate font-medium text-slate-950">
+                          <div className="max-w-[240px] truncate font-medium text-heading">
                             {absoluteShortUrl}
                           </div>
-                          <div className="mt-1 text-xs text-slate-500">{link.describe || "未填写描述"}</div>
+                          <div className="mt-1 text-xs text-muted">{link.describe || "未填写描述"}</div>
                         </td>
                         <td className="py-3">
-                          <div className="max-w-[320px] truncate text-slate-600">{link.originUrl}</div>
+                          <div className="max-w-[320px] truncate text-secondary">{link.originUrl}</div>
                         </td>
-                        <td className="py-3 text-slate-600">
+                        <td className="py-3 text-secondary">
                           PV {link.totalPv ?? 0} / UV {link.totalUv ?? 0}
                         </td>
-                        <td className="py-3 text-slate-500">{link.validDate || "按服务端规则"}</td>
+                        <td className="py-3 text-muted">{link.validDate || "按服务端规则"}</td>
                         <td className="py-3">
                           <div className="flex justify-end gap-2">
                             <CopyButton text={absoluteShortUrl} label="复制" />
@@ -167,7 +167,7 @@ export function LinksPage() {
                               disabled={recycleMutation.isPending}
                               onClick={() => void moveToRecycleBin(link)}
                             >
-                              <Recycle className="h-4 w-4 text-red-600" />
+                              <Recycle className="h-4 w-4 text-error" />
                             </Button>
                           </div>
                         </td>

@@ -140,14 +140,14 @@ export function RegisterPage() {
                 </div>
               </Field>
             ) : null}
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p className="text-sm text-error">{error}</p> : null}
             <Button type="submit" disabled={loading}>
               {loading ? "注册中" : "注册"}
             </Button>
           </form>
-          <p className="mt-4 text-center text-sm text-slate-500">
+          <p className="mt-4 text-center text-sm text-muted">
             已有账号？{" "}
-            <Link className="font-medium text-blue-600" to="/login">
+            <Link className="font-medium text-accent" to="/login">
               去登录
             </Link>
           </p>

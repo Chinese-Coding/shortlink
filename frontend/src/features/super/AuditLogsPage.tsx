@@ -37,8 +37,8 @@ function AuditLogsContent() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">审计日志</h1>
-        <p className="mt-1 text-sm text-slate-500">超级管理员的全部操作记录</p>
+        <h1 className="text-2xl font-semibold text-heading">审计日志</h1>
+        <p className="mt-1 text-sm text-muted">超级管理员的全部操作记录</p>
       </div>
       <Card>
         <CardContent>
@@ -46,7 +46,7 @@ function AuditLogsContent() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
+                  <thead className="border-b border-divider text-muted">
                     <tr>
                       <th className="py-3">时间</th>
                       <th className="py-3">操作人</th>
@@ -57,15 +57,15 @@ function AuditLogsContent() {
                   </thead>
                   <tbody>
                     {logs.map((log) => (
-                      <tr key={log.id} className="border-b border-slate-100 align-top">
-                        <td className="whitespace-nowrap py-3 text-slate-500">{formatDateTime(log.createTime)}</td>
-                        <td className="py-3 font-medium text-slate-950">{log.operatorName}</td>
-                        <td className="py-3 text-slate-700">{ACTION_LABELS[log.action] ?? log.action}</td>
+                      <tr key={log.id} className="border-b border-subtle align-top">
+                        <td className="whitespace-nowrap py-3 text-muted">{formatDateTime(log.createTime)}</td>
+                        <td className="py-3 font-medium text-heading">{log.operatorName}</td>
+                        <td className="py-3 text-body">{ACTION_LABELS[log.action] ?? log.action}</td>
                         <td className="py-3">
-                          <div className="max-w-[260px] break-all text-slate-600">{log.target}</div>
+                          <div className="max-w-[260px] break-all text-secondary">{log.target}</div>
                         </td>
                         <td className="py-3">
-                          <div className="max-w-[320px] break-words text-slate-500">{log.detail || "-"}</div>
+                          <div className="max-w-[320px] break-words text-muted">{log.detail || "-"}</div>
                         </td>
                       </tr>
                     ))}

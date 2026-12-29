@@ -142,5 +142,6 @@ See `.env.example`. Key ones:
 - MyBatis-Plus for DB access (`BaseMapper`, `LambdaQueryWrapper`)
 - 统一响应 `Result<T>`，错误码 `ErrorCode` 枚举
 - DTO/VO 分层：`dto/req/` 请求参数，`vo/` 响应视图
+- 前端颜色用 `frontend/src/styles.css` 里的语义色（`surface`、`body`、`accent` 等），深色模式在 `:root[data-theme="dark"]` 里整套覆盖，新页面不要直接写 `slate-*`、`white`
 - 中文注释
 - Lua 脚本放在 `src/main/resources/lua/`

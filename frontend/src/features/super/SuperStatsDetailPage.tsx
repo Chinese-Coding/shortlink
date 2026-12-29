@@ -69,8 +69,8 @@ function SuperStatsDetailContent() {
             <ArrowLeft className="h-4 w-4" />
             {username ? "返回短链接审查" : "返回全站统计"}
           </Link>
-          <h1 className="break-all text-2xl font-semibold text-slate-950">{title}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="break-all text-2xl font-semibold text-heading">{title}</h1>
+          <p className="mt-1 text-sm text-muted">
             {username ? `所有者：${username}` : "超级管理员视图，只读"}
           </p>
         </div>

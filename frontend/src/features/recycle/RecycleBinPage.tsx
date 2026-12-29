@@ -56,8 +56,8 @@ export function RecycleBinPage() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">回收站</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-semibold text-heading">回收站</h1>
+        <p className="mt-1 text-sm text-muted">
           恢复或永久移除已回收的短链接。被管理员下架的链接也显示在这里，但不能自行恢复或移除。
         </p>
       </div>
@@ -67,7 +67,7 @@ export function RecycleBinPage() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
+                  <thead className="border-b border-divider text-muted">
                     <tr>
                       <th className="py-3">短链接</th>
                       <th className="py-3">原始链接</th>
@@ -78,16 +78,16 @@ export function RecycleBinPage() {
                   </thead>
                   <tbody>
                     {records.map((link) => (
-                      <tr key={link.id} className="border-b border-slate-100">
-                        <td className="py-3 font-medium text-slate-950">{link.fullShortUrl}</td>
-                        <td className="py-3 text-slate-500">{link.originUrl}</td>
+                      <tr key={link.id} className="border-b border-subtle">
+                        <td className="py-3 font-medium text-heading">{link.fullShortUrl}</td>
+                        <td className="py-3 text-muted">{link.originUrl}</td>
                         <td className="py-3">
                           <LinkStatusBadge status={link.enableStatus} />
                         </td>
-                        <td className="py-3 text-slate-500">{formatTimestamp(link.delTime)}</td>
+                        <td className="py-3 text-muted">{formatTimestamp(link.delTime)}</td>
                         <td className="py-3">
                           {link.enableStatus === LINK_STATUS.TAKEN_DOWN ? (
-                            <div className="text-right text-xs text-slate-500">已被管理员下架，如有疑问请联系管理员</div>
+                            <div className="text-right text-xs text-muted">已被管理员下架，如有疑问请联系管理员</div>
                           ) : (
                             <div className="flex justify-end gap-2">
                               <Button
