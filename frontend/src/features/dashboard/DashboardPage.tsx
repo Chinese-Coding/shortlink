@@ -55,7 +55,7 @@ export function DashboardPage() {
                 <Link
                   key={group.gid}
                   to={`/dashboard/links?gid=${encodeURIComponent(group.gid)}`}
-                  className="rounded-lg border border-divider p-4 hover:border-blue-300 hover:bg-accent-bg"
+                  className="rounded-lg border border-divider p-4 hover:border-accent-hover hover:bg-accent-bg"
                 >
                   <div className="font-medium text-heading">{group.name}</div>
                   <div className="mt-2 text-sm text-muted">{group.linkCount} 个链接</div>

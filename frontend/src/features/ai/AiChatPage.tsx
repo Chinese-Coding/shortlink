@@ -88,7 +88,7 @@ export function AiChatPage() {
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition",
                     s.sessionId === sessionId
-                      ? "bg-accent-bg ring-1 ring-blue-200"
+                      ? "bg-accent-bg ring-1 ring-accent-border"
                       : "hover:bg-canvas",
                   )}
                 >
@@ -158,7 +158,7 @@ export function AiChatPage() {
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="rounded-full border border-divider px-4 py-2 text-sm text-secondary transition hover:border-blue-300 hover:bg-accent-bg hover:text-accent-strong"
+                    className="rounded-full border border-divider px-4 py-2 text-sm text-secondary transition hover:border-accent-hover hover:bg-accent-bg hover:text-accent-strong"
                   >
                     {q}
                   </button>
