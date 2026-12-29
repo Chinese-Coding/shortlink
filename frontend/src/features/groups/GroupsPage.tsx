@@ -79,8 +79,8 @@ export function GroupsPage() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">分组管理</h1>
-        <p className="mt-1 text-sm text-slate-500">创建、排序和维护短链接分组</p>
+        <h1 className="text-2xl font-semibold text-heading">分组管理</h1>
+        <p className="mt-1 text-sm text-muted">创建、排序和维护短链接分组</p>
       </div>
       <Card>
         <CardContent>
@@ -101,7 +101,7 @@ export function GroupsPage() {
           {groups.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-slate-200 text-slate-500">
+                <thead className="border-b border-divider text-muted">
                   <tr>
                     <th className="py-3">名称</th>
                     <th className="py-3">GID</th>
@@ -111,10 +111,10 @@ export function GroupsPage() {
                 </thead>
                 <tbody>
                   {groups.map((group, index) => (
-                    <tr key={group.gid} className="border-b border-slate-100">
-                      <td className="py-3 font-medium text-slate-950">{group.name}</td>
-                      <td className="py-3 text-slate-500">{group.gid}</td>
-                      <td className="py-3 text-slate-500">{group.linkCount}</td>
+                    <tr key={group.gid} className="border-b border-subtle">
+                      <td className="py-3 font-medium text-heading">{group.name}</td>
+                      <td className="py-3 text-muted">{group.gid}</td>
+                      <td className="py-3 text-muted">{group.linkCount}</td>
                       <td className="py-3">
                         <div className="flex justify-end gap-2">
                           <Button
@@ -149,7 +149,7 @@ export function GroupsPage() {
                             aria-label={`删除${group.name}`}
                             onClick={() => void remove(group)}
                           >
-                            <Trash2 className="h-4 w-4 text-red-600" />
+                            <Trash2 className="h-4 w-4 text-error" />
                           </Button>
                         </div>
                       </td>

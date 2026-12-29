@@ -8,10 +8,10 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="grid gap-2 text-sm font-medium text-slate-700">
+    <label className="grid gap-2 text-sm font-medium text-body">
       <span>{label}</span>
       {children}
-      {error ? <span className="text-xs font-normal text-red-600">{error}</span> : null}
+      {error ? <span className="text-xs font-normal text-error">{error}</span> : null}
     </label>
   );
 }

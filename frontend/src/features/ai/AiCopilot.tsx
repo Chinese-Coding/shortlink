@@ -81,18 +81,18 @@ export function AiCopilot() {
   }
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-divider bg-surface shadow-2xl">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-divider px-4 py-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-blue-600" />
-          <span className="text-sm font-semibold text-slate-900">AI 运营助手</span>
+          <Sparkles className="h-5 w-5 text-accent" />
+          <span className="text-sm font-semibold text-strong">AI 运营助手</span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={handleNewChat}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600"
+            className="rounded-md p-1.5 text-faint hover:bg-subtle hover:text-accent"
             title="新对话"
           >
             <Plus className="h-4 w-4" />
@@ -106,8 +106,8 @@ export function AiCopilot() {
             className={cn(
               "rounded-md p-1.5 transition",
               showHistory
-                ? "bg-blue-50 text-blue-600"
-                : "text-slate-400 hover:bg-slate-100 hover:text-slate-600",
+                ? "bg-accent-bg text-accent"
+                : "text-faint hover:bg-subtle hover:text-secondary",
             )}
             title="历史对话"
           >
@@ -116,7 +116,7 @@ export function AiCopilot() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-md p-1.5 text-faint hover:bg-subtle hover:text-secondary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -128,9 +128,9 @@ export function AiCopilot() {
         {/* History View */}
         {showHistory && (
           <div className="space-y-2">
-            <p className="mb-3 text-xs font-medium text-slate-400">历史对话</p>
+            <p className="mb-3 text-xs font-medium text-faint">历史对话</p>
             {sessions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+              <div className="flex flex-col items-center justify-center py-12 text-faint">
                 <MessageSquare className="mb-2 h-8 w-8" />
                 <p className="text-sm">暂无历史对话</p>
               </div>
@@ -143,14 +143,14 @@ export function AiCopilot() {
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition",
                     s.sessionId === sessionId
-                      ? "bg-blue-50 ring-1 ring-blue-200"
-                      : "hover:bg-slate-50",
+                      ? "bg-accent-bg ring-1 ring-accent-border"
+                      : "hover:bg-canvas",
                   )}
                 >
                   <MessageSquare
                     className={cn(
                       "h-4 w-4 flex-shrink-0",
-                      s.sessionId === sessionId ? "text-blue-500" : "text-slate-400",
+                      s.sessionId === sessionId ? "text-accent" : "text-faint",
                     )}
                   />
                   <div className="min-w-0 flex-1">
@@ -158,17 +158,17 @@ export function AiCopilot() {
                       className={cn(
                         "truncate text-sm",
                         s.sessionId === sessionId
-                          ? "font-medium text-blue-700"
-                          : "text-slate-700",
+                          ? "font-medium text-accent-strong"
+                          : "text-body",
                       )}
                     >
                       {s.title}
                     </p>
-                    <p className="text-xs text-slate-400">{formatTime(s.updateTime || s.createTime)}</p>
+                    <p className="text-xs text-faint">{formatTime(s.updateTime || s.createTime)}</p>
                   </div>
                   <span
                     onClick={(e) => handleDeleteSession(s.sessionId, e)}
-                    className="flex-shrink-0 rounded p-1 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                    className="flex-shrink-0 rounded p-1 text-faint opacity-0 transition hover:bg-error-bg hover:text-error group-hover:opacity-100"
                     title="删除对话"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -182,17 +182,17 @@ export function AiCopilot() {
         {/* Loading state when switching sessions */}
         {historyLoading && (
           <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+            <Loader2 className="h-6 w-6 animate-spin text-accent" />
           </div>
         )}
 
         {/* Welcome State (no messages, not showing history) */}
         {!showHistory && !historyLoading && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-4">
-            <div className="rounded-full bg-blue-50 p-4">
-              <Bot className="h-8 w-8 text-blue-500" />
+            <div className="rounded-full bg-accent-bg p-4">
+              <Bot className="h-8 w-8 text-accent" />
             </div>
-            <p className="text-center text-sm text-slate-500">
+            <p className="text-center text-sm text-muted">
               我是你的短链运营分析助手，可以帮你分析流量数据、检测异常、检查链接健康。
             </p>
             <div className="flex flex-wrap justify-center gap-2">
@@ -201,7 +201,7 @@ export function AiCopilot() {
                   key={q}
                   type="button"
                   onClick={() => sendMessage(q)}
-                  className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  className="rounded-full border border-divider px-3 py-1.5 text-xs text-secondary transition hover:border-accent-hover hover:bg-accent-bg hover:text-accent-strong"
                 >
                   {q}
                 </button>
@@ -210,18 +210,18 @@ export function AiCopilot() {
             {/* Recent sessions on welcome screen */}
             {sessions.length > 0 && (
               <div className="mt-6 w-full">
-                <p className="mb-2 text-xs font-medium text-slate-400">最近对话</p>
+                <p className="mb-2 text-xs font-medium text-faint">最近对话</p>
                 <div className="space-y-1">
                   {sessions.slice(0, 5).map((s) => (
                     <button
                       key={s.sessionId}
                       type="button"
                       onClick={() => loadSessionMessages(s.sessionId)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition hover:bg-slate-50"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition hover:bg-canvas"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-                      <span className="flex-1 truncate text-sm text-slate-600">{s.title}</span>
-                      <span className="flex-shrink-0 text-xs text-slate-400">
+                      <MessageSquare className="h-3.5 w-3.5 flex-shrink-0 text-faint" />
+                      <span className="flex-1 truncate text-sm text-secondary">{s.title}</span>
+                      <span className="flex-shrink-0 text-xs text-faint">
                         {formatTime(s.updateTime || s.createTime)}
                       </span>
                     </button>
@@ -240,8 +240,8 @@ export function AiCopilot() {
               className={cn("mb-4 flex gap-3", msg.role === "user" ? "justify-end" : "justify-start")}
             >
               {msg.role === "assistant" && (
-                <div className="mt-0.5 flex-shrink-0 rounded-full bg-blue-50 p-1.5">
-                  <Bot className="h-3.5 w-3.5 text-blue-500" />
+                <div className="mt-0.5 flex-shrink-0 rounded-full bg-accent-bg p-1.5">
+                  <Bot className="h-3.5 w-3.5 text-accent" />
                 </div>
               )}
               <div
@@ -249,7 +249,7 @@ export function AiCopilot() {
                   "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
                   msg.role === "user"
                     ? "bg-blue-600 text-white"
-                    : "bg-slate-50 text-slate-700",
+                    : "bg-canvas text-body",
                 )}
               >
                 {/* Tool call badges */}
@@ -258,7 +258,7 @@ export function AiCopilot() {
                     {msg.toolCalls.map((tool, j) => (
                       <span
                         key={j}
-                        className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700"
+                        className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] text-warning"
                       >
                         <Loader2 className="h-2.5 w-2.5" />
                         {TOOL_LABELS[tool] ?? tool}
@@ -282,23 +282,23 @@ export function AiCopilot() {
                           ),
                           table: ({ children, node: _n, ...rest }) => (
                             <div className="my-2 overflow-x-auto">
-                              <table className="w-full border-collapse border border-slate-200 text-xs" {...rest}>{children}</table>
+                              <table className="w-full border-collapse border border-divider text-xs" {...rest}>{children}</table>
                             </div>
                           ),
                           thead: ({ children, node: _n, ...rest }) => (
-                            <thead className="bg-slate-100" {...rest}>{children}</thead>
+                            <thead className="bg-subtle" {...rest}>{children}</thead>
                           ),
                           th: ({ children, node: _n, ...rest }) => (
-                            <th className="border border-slate-200 px-2 py-1 text-left font-semibold text-slate-700" {...rest}>{children}</th>
+                            <th className="border border-divider px-2 py-1 text-left font-semibold text-body" {...rest}>{children}</th>
                           ),
                           td: ({ children, node: _n, ...rest }) => (
-                            <td className="border border-slate-200 px-2 py-1 text-slate-600" {...rest}>{children}</td>
+                            <td className="border border-divider px-2 py-1 text-secondary" {...rest}>{children}</td>
                           ),
                           p: ({ children, node: _n, ...rest }) => (
                             <p className="mb-1.5 last:mb-0" {...rest}>{children}</p>
                           ),
                           strong: ({ children, node: _n, ...rest }) => (
-                            <strong className="font-semibold text-slate-900" {...rest}>{children}</strong>
+                            <strong className="font-semibold text-strong" {...rest}>{children}</strong>
                           ),
                           ul: ({ children, node: _n, ...rest }) => (
                             <ul className="mb-1.5 ml-4 list-disc space-y-0.5" {...rest}>{children}</ul>
@@ -307,7 +307,7 @@ export function AiCopilot() {
                             <ol className="mb-1.5 ml-4 list-decimal space-y-0.5" {...rest}>{children}</ol>
                           ),
                           code: ({ children, className, node: _n, ...rest }) => (
-                            <code className={cn("rounded bg-slate-200 px-1 py-0.5 text-xs text-slate-800", className)} {...rest}>{children}</code>
+                            <code className={cn("rounded bg-divider px-1 py-0.5 text-xs text-body", className)} {...rest}>{children}</code>
                           ),
                         }}
                       >
@@ -318,7 +318,7 @@ export function AiCopilot() {
                     <span className="whitespace-pre-wrap">{msg.content}</span>
                   )}
                   {msg.role === "assistant" && loading && i === messages.length - 1 && !msg.content && (
-                    <span className="inline-flex items-center gap-1 text-slate-400">
+                    <span className="inline-flex items-center gap-1 text-faint">
                       {currentTool ? (
                         <>
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -335,8 +335,8 @@ export function AiCopilot() {
                 </div>
               </div>
               {msg.role === "user" && (
-                <div className="mt-0.5 flex-shrink-0 rounded-full bg-slate-200 p-1.5">
-                  <User className="h-3.5 w-3.5 text-slate-600" />
+                <div className="mt-0.5 flex-shrink-0 rounded-full bg-divider p-1.5">
+                  <User className="h-3.5 w-3.5 text-secondary" />
                 </div>
               )}
             </div>
@@ -345,7 +345,7 @@ export function AiCopilot() {
       </div>
 
       {/* Input */}
-      <div className="border-t border-slate-200 px-4 py-3">
+      <div className="border-t border-divider px-4 py-3">
         <div className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -355,13 +355,13 @@ export function AiCopilot() {
             onKeyDown={handleKeyDown}
             placeholder={loading ? "AI 正在分析中..." : "输入你的问题..."}
             disabled={loading || showHistory}
-            className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 disabled:bg-slate-50"
+            className="flex-1 rounded-lg border border-divider px-3 py-2 text-sm outline-none transition placeholder:text-faint focus:border-blue-400 focus:ring-1 focus:ring-blue-400 disabled:bg-canvas"
           />
           {loading ? (
             <button
               type="button"
               onClick={stop}
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-200 text-slate-500 transition hover:bg-slate-300"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-divider text-muted transition hover:bg-highlight"
               title="停止生成"
             >
               <X className="h-4 w-4" />
@@ -371,7 +371,7 @@ export function AiCopilot() {
               type="button"
               onClick={() => sendMessage(input)}
               disabled={!input.trim() || showHistory}
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-divider disabled:text-faint"
               title="发送"
             >
               <Send className="h-4 w-4" />

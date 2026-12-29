@@ -88,7 +88,7 @@ export function LinkCreatePage() {
               <Textarea value={form.describe} onChange={(event) => update("describe", event.target.value)} />
             </Field>
             {error || createMutation.error ? (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-error">
                 {error || (createMutation.error instanceof Error ? createMutation.error.message : "创建失败")}
               </p>
             ) : null}

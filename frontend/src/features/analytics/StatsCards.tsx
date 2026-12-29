@@ -15,10 +15,10 @@ export function StatsCards({ stats }: { stats?: LinkStatsVO }) {
         <Card key={item.label}>
           <CardContent className="flex items-center justify-between">
             <div>
-              <div className="text-sm text-slate-500">{item.label}</div>
-              <div className="mt-2 text-2xl font-semibold text-slate-950">{item.value}</div>
+              <div className="text-sm text-muted">{item.label}</div>
+              <div className="mt-2 text-2xl font-semibold text-heading">{item.value}</div>
             </div>
-            <item.icon className="h-6 w-6 text-blue-600" />
+            <item.icon className="h-6 w-6 text-accent" />
           </CardContent>
         </Card>
       ))}

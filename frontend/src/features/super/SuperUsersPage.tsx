@@ -91,8 +91,8 @@ function SuperUsersContent() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">用户管理</h1>
-        <p className="mt-1 text-sm text-slate-500">查看用户、禁用账号、重置密码，所有操作都会写入审计日志</p>
+        <h1 className="text-2xl font-semibold text-heading">用户管理</h1>
+        <p className="mt-1 text-sm text-muted">查看用户、禁用账号、重置密码，所有操作都会写入审计日志</p>
       </div>
       <Card>
         <CardContent>
@@ -110,7 +110,7 @@ function SuperUsersContent() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
+                  <thead className="border-b border-divider text-muted">
                     <tr>
                       <th className="py-3">用户名</th>
                       <th className="py-3">姓名</th>
@@ -125,16 +125,16 @@ function SuperUsersContent() {
                       const isSuperAdmin = user.role === "SUPER_ADMIN";
                       const disabled = user.status === USER_DISABLED;
                       return (
-                        <tr key={user.id} className="border-b border-slate-100">
-                          <td className="py-3 font-medium text-slate-950">{user.username}</td>
-                          <td className="py-3 text-slate-600">{user.realName || "-"}</td>
+                        <tr key={user.id} className="border-b border-subtle">
+                          <td className="py-3 font-medium text-heading">{user.username}</td>
+                          <td className="py-3 text-secondary">{user.realName || "-"}</td>
                           <td className="py-3">
                             {isSuperAdmin ? <Badge tone="blue">超级管理员</Badge> : <Badge>普通用户</Badge>}
                           </td>
                           <td className="py-3">
                             {disabled ? <Badge tone="red">已禁用</Badge> : <Badge tone="green">正常</Badge>}
                           </td>
-                          <td className="py-3 text-slate-500">{formatDateTime(user.createTime)}</td>
+                          <td className="py-3 text-muted">{formatDateTime(user.createTime)}</td>
                           <td className="py-3">
                             <div className="flex justify-end gap-2">
                               {canReadLinks ? (
@@ -169,9 +169,9 @@ function SuperUsersContent() {
                                   onClick={() => void toggleStatus(user)}
                                 >
                                   {disabled ? (
-                                    <Unlock className="h-4 w-4 text-emerald-600" />
+                                    <Unlock className="h-4 w-4 text-success" />
                                   ) : (
-                                    <Lock className="h-4 w-4 text-red-600" />
+                                    <Lock className="h-4 w-4 text-error" />
                                   )}
                                 </Button>
                               ) : null}
@@ -247,7 +247,7 @@ function ResetPasswordDialog({ user, onClose }: { user: AdminUserVO | null; onCl
             onChange={(event) => setPassword(event.target.value)}
           />
         </Field>
-        <p className="text-xs text-slate-500">重置后该用户的所有会话会失效。</p>
+        <p className="text-xs text-muted">重置后该用户的所有会话会失效。</p>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={close}>
             取消

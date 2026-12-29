@@ -2,7 +2,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { RatioStat, TopIpStat } from "../../api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 
-const colors = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2"];
+const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
 
 function nameOf(item: RatioStat) {
   return item.browser ?? item.os ?? item.locale ?? item.uvType ?? item.device ?? item.network ?? "未知";
@@ -15,10 +15,10 @@ function RatioList({ data = [] }: { data?: RatioStat[] | null }) {
       {safeData.slice(0, 6).map((item) => (
         <div key={nameOf(item)} className="grid gap-1">
           <div className="flex justify-between text-sm">
-            <span className="text-slate-700">{nameOf(item)}</span>
-            <span className="text-slate-500">{item.cnt} 次</span>
+            <span className="text-body">{nameOf(item)}</span>
+            <span className="text-muted">{item.cnt} 次</span>
           </div>
-          <div className="h-2 rounded-full bg-slate-100">
+          <div className="h-2 rounded-full bg-subtle">
             <div
               className="h-2 rounded-full bg-blue-600"
               style={{ width: `${Math.min(100, Math.round((item.ratio ?? 0) * 100))}%` }}
@@ -26,7 +26,7 @@ function RatioList({ data = [] }: { data?: RatioStat[] | null }) {
           </div>
         </div>
       ))}
-      {!safeData.length ? <p className="text-sm text-slate-500">暂无数据</p> : null}
+      {!safeData.length ? <p className="text-sm text-muted">暂无数据</p> : null}
     </div>
   );
 }
@@ -44,17 +44,17 @@ function PieBlock({ title, data = [] }: { title: string; data?: RatioStat[] | nu
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 192 }}>
               <PieChart>
-                <Pie data={chartData} dataKey="value" nameKey="name" outerRadius={72}>
+                <Pie stroke="var(--color-surface)" data={chartData} dataKey="value" nameKey="name" outerRadius={72}>
                   {chartData.map((entry, index) => (
                     <Cell key={entry.name} fill={colors[index % colors.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-divider)" }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">暂无数据</p>
+          <p className="text-sm text-muted">暂无数据</p>
         )}
       </CardContent>
     </Card>
@@ -107,12 +107,12 @@ export function DistributionCharts({
         <CardContent>
           <div className="grid gap-2">
             {(topIpStats ?? []).slice(0, 8).map((item) => (
-              <div key={item.ip} className="flex justify-between rounded-md bg-slate-50 px-3 py-2 text-sm">
+              <div key={item.ip} className="flex justify-between rounded-md bg-canvas px-3 py-2 text-sm">
                 <span>{item.ip}</span>
-                <span className="text-slate-500">{item.cnt} 次</span>
+                <span className="text-muted">{item.cnt} 次</span>
               </div>
             ))}
-            {!topIpStats?.length ? <p className="text-sm text-slate-500">暂无数据</p> : null}
+            {!topIpStats?.length ? <p className="text-sm text-muted">暂无数据</p> : null}
           </div>
         </CardContent>
       </Card>

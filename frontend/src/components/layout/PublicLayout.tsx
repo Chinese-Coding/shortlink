@@ -1,15 +1,17 @@
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { Link, Outlet } from "react-router-dom";
 
 export function PublicLayout() {
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <main className="min-h-screen bg-canvas">
+      <header className="border-b border-divider bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link to="/" className="text-lg font-semibold text-slate-950">
+          <Link to="/" className="text-lg font-semibold text-heading">
             ShortLink
           </Link>
           <nav className="flex items-center gap-2 text-sm">
-            <Link className="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100" to="/login">
+            <ThemeToggle />
+            <Link className="rounded-md px-3 py-2 text-secondary hover:bg-subtle" to="/login">
               登录
             </Link>
             <Link className="rounded-md bg-blue-600 px-3 py-2 text-white" to="/register">
@@ -19,7 +21,7 @@ export function PublicLayout() {
         </div>
       </header>
       <Outlet />
-      <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">
+      <footer className="border-t border-divider bg-surface px-4 py-6 text-center text-sm text-muted">
         ShortLink 短链接管理平台
       </footer>
     </main>

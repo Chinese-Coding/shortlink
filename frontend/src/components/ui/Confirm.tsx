@@ -43,7 +43,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       <Dialog open={Boolean(options)} title={options?.title ?? ""} onClose={() => close(null)}>
         <div className="grid gap-4">
-          <div className="text-sm text-slate-600">{options?.message}</div>
+          <div className="text-sm text-secondary">{options?.message}</div>
           {options?.reasonPlaceholder ? (
             <Textarea
               value={reason}

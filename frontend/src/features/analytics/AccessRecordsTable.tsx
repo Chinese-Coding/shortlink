@@ -20,7 +20,7 @@ export function AccessRecordsTable({ page, onPageChange }: AccessRecordsTablePro
         {records.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[840px] text-left text-sm">
-              <thead className="border-b border-slate-200 text-slate-500">
+              <thead className="border-b border-divider text-muted">
                 <tr>
                   <th className="py-3">时间</th>
                   <th className="py-3">IP</th>
@@ -32,13 +32,13 @@ export function AccessRecordsTable({ page, onPageChange }: AccessRecordsTablePro
               </thead>
               <tbody>
                 {records.map((record, index) => (
-                  <tr key={`${record.ip}-${record.createTime}-${index}`} className="border-b border-slate-100">
-                    <td className="py-3 text-slate-600">{record.createTime}</td>
-                    <td className="py-3 text-slate-600">{record.ip}</td>
-                    <td className="py-3 text-slate-600">{record.locale}</td>
-                    <td className="py-3 text-slate-600">{record.device}</td>
-                    <td className="py-3 text-slate-600">{record.browser}</td>
-                    <td className="py-3 text-slate-600">{record.uvType}</td>
+                  <tr key={`${record.ip}-${record.createTime}-${index}`} className="border-b border-subtle">
+                    <td className="py-3 text-secondary">{record.createTime}</td>
+                    <td className="py-3 text-secondary">{record.ip}</td>
+                    <td className="py-3 text-secondary">{record.locale}</td>
+                    <td className="py-3 text-secondary">{record.device}</td>
+                    <td className="py-3 text-secondary">{record.browser}</td>
+                    <td className="py-3 text-secondary">{record.uvType}</td>
                   </tr>
                 ))}
               </tbody>
@@ -48,7 +48,7 @@ export function AccessRecordsTable({ page, onPageChange }: AccessRecordsTablePro
           <EmptyState title="暂无访问记录" />
         )}
         {page && page.pages > 1 ? (
-          <div className="mt-4 flex items-center justify-between text-sm text-slate-500">
+          <div className="mt-4 flex items-center justify-between text-sm text-muted">
             <span>
               第 {page.current} / {page.pages} 页，共 {page.total} 条
             </span>

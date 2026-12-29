@@ -55,9 +55,9 @@ export function AiChatPage() {
   return (
     <div className="flex h-[calc(100vh-8rem)] gap-4">
       {/* 左侧：会话历史 */}
-      <div className="flex w-72 flex-shrink-0 flex-col rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <span className="text-sm font-semibold text-slate-700">历史对话</span>
+      <div className="flex w-72 flex-shrink-0 flex-col rounded-xl border border-divider bg-surface">
+        <div className="flex items-center justify-between border-b border-subtle px-4 py-3">
+          <span className="text-sm font-semibold text-body">历史对话</span>
           <button
             type="button"
             onClick={handleNewChat}
@@ -69,12 +69,12 @@ export function AiChatPage() {
         </div>
         <div className="flex-1 overflow-y-auto px-2 py-2">
           {sessionsLoading ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center py-12 text-faint">
               <Loader2 className="mb-2 h-5 w-5 animate-spin" />
               <p className="text-xs">加载中...</p>
             </div>
           ) : sessions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center py-12 text-faint">
               <MessageSquare className="mb-2 h-8 w-8" />
               <p className="text-sm">暂无历史对话</p>
             </div>
@@ -88,14 +88,14 @@ export function AiChatPage() {
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition",
                     s.sessionId === sessionId
-                      ? "bg-blue-50 ring-1 ring-blue-200"
-                      : "hover:bg-slate-50",
+                      ? "bg-accent-bg ring-1 ring-accent-border"
+                      : "hover:bg-canvas",
                   )}
                 >
                   <MessageSquare
                     className={cn(
                       "h-4 w-4 flex-shrink-0",
-                      s.sessionId === sessionId ? "text-blue-500" : "text-slate-400",
+                      s.sessionId === sessionId ? "text-accent" : "text-faint",
                     )}
                   />
                   <div className="min-w-0 flex-1">
@@ -103,17 +103,17 @@ export function AiChatPage() {
                       className={cn(
                         "truncate text-sm",
                         s.sessionId === sessionId
-                          ? "font-medium text-blue-700"
-                          : "text-slate-700",
+                          ? "font-medium text-accent-strong"
+                          : "text-body",
                       )}
                     >
                       {s.title}
                     </p>
-                    <p className="text-xs text-slate-400">{formatTime(s.updateTime || s.createTime)}</p>
+                    <p className="text-xs text-faint">{formatTime(s.updateTime || s.createTime)}</p>
                   </div>
                   <span
                     onClick={(e) => handleDeleteSession(s.sessionId, e)}
-                    className="flex-shrink-0 rounded p-1 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                    className="flex-shrink-0 rounded p-1 text-faint opacity-0 transition hover:bg-error-bg hover:text-error group-hover:opacity-100"
                     title="删除对话"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -126,29 +126,29 @@ export function AiChatPage() {
       </div>
 
       {/* 右侧：聊天区域 */}
-      <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white">
+      <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-divider bg-surface">
         {/* 聊天头部 */}
-        <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3">
-          <Sparkles className="h-5 w-5 text-blue-600" />
-          <span className="text-sm font-semibold text-slate-900">AI 运营助手</span>
-          <span className="text-xs text-slate-400">— 短链运营分析助手</span>
+        <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
+          <Sparkles className="h-5 w-5 text-accent" />
+          <span className="text-sm font-semibold text-strong">AI 运营助手</span>
+          <span className="text-xs text-faint">— 短链运营分析助手</span>
         </div>
 
         {/* 消息区域 */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {historyLoading ? (
             <div className="flex h-full items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+              <Loader2 className="h-6 w-6 animate-spin text-accent" />
             </div>
           ) : messages.length === 0 ? (
             /* 欢迎状态 */
             <div className="flex h-full flex-col items-center justify-center gap-5">
-              <div className="rounded-full bg-blue-50 p-5">
-                <Bot className="h-10 w-10 text-blue-500" />
+              <div className="rounded-full bg-accent-bg p-5">
+                <Bot className="h-10 w-10 text-accent" />
               </div>
               <div className="text-center">
-                <p className="text-base font-medium text-slate-700">你好，我是你的短链运营分析助手</p>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="text-base font-medium text-body">你好，我是你的短链运营分析助手</p>
+                <p className="mt-1 text-sm text-muted">
                   可以帮你分析流量数据、检测异常、检查链接健康
                 </p>
               </div>
@@ -158,7 +158,7 @@ export function AiChatPage() {
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    className="rounded-full border border-divider px-4 py-2 text-sm text-secondary transition hover:border-accent-hover hover:bg-accent-bg hover:text-accent-strong"
                   >
                     {q}
                   </button>
@@ -173,8 +173,8 @@ export function AiChatPage() {
                 className={cn("mb-5 flex gap-3", msg.role === "user" ? "justify-end" : "justify-start")}
               >
                 {msg.role === "assistant" && (
-                  <div className="mt-0.5 flex-shrink-0 rounded-full bg-blue-50 p-2">
-                    <Bot className="h-4 w-4 text-blue-500" />
+                  <div className="mt-0.5 flex-shrink-0 rounded-full bg-accent-bg p-2">
+                    <Bot className="h-4 w-4 text-accent" />
                   </div>
                 )}
                 <div
@@ -182,7 +182,7 @@ export function AiChatPage() {
                     "max-w-[80%] rounded-xl px-4 py-3 text-sm leading-relaxed",
                     msg.role === "user"
                       ? "bg-blue-600 text-white"
-                      : "bg-slate-50 text-slate-700",
+                      : "bg-canvas text-body",
                   )}
                 >
                   {/* Tool call badges */}
@@ -191,7 +191,7 @@ export function AiChatPage() {
                       {msg.toolCalls.map((tool, j) => (
                         <span
                           key={j}
-                          className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700"
+                          className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] text-warning"
                         >
                           <Loader2 className="h-2.5 w-2.5" />
                           {TOOL_LABELS[tool] ?? tool}
@@ -211,23 +211,23 @@ export function AiChatPage() {
                           ),
                           table: ({ children, node: _n, ...rest }) => (
                             <div className="my-2 overflow-x-auto">
-                              <table className="w-full border-collapse border border-slate-200 text-xs" {...rest}>{children}</table>
+                              <table className="w-full border-collapse border border-divider text-xs" {...rest}>{children}</table>
                             </div>
                           ),
                           thead: ({ children, node: _n, ...rest }) => (
-                            <thead className="bg-slate-100" {...rest}>{children}</thead>
+                            <thead className="bg-subtle" {...rest}>{children}</thead>
                           ),
                           th: ({ children, node: _n, ...rest }) => (
-                            <th className="border border-slate-200 px-2 py-1 text-left font-semibold text-slate-700" {...rest}>{children}</th>
+                            <th className="border border-divider px-2 py-1 text-left font-semibold text-body" {...rest}>{children}</th>
                           ),
                           td: ({ children, node: _n, ...rest }) => (
-                            <td className="border border-slate-200 px-2 py-1 text-slate-600" {...rest}>{children}</td>
+                            <td className="border border-divider px-2 py-1 text-secondary" {...rest}>{children}</td>
                           ),
                           p: ({ children, node: _n, ...rest }) => (
                             <p className="mb-1.5 last:mb-0" {...rest}>{children}</p>
                           ),
                           strong: ({ children, node: _n, ...rest }) => (
-                            <strong className="font-semibold text-slate-900" {...rest}>{children}</strong>
+                            <strong className="font-semibold text-strong" {...rest}>{children}</strong>
                           ),
                           ul: ({ children, node: _n, ...rest }) => (
                             <ul className="mb-1.5 ml-4 list-disc space-y-0.5" {...rest}>{children}</ul>
@@ -236,14 +236,14 @@ export function AiChatPage() {
                             <ol className="mb-1.5 ml-4 list-decimal space-y-0.5" {...rest}>{children}</ol>
                           ),
                           code: ({ children, className, node: _n, ...rest }) => (
-                            <code className={cn("rounded bg-slate-200 px-1 py-0.5 text-xs text-slate-800", className)} {...rest}>{children}</code>
+                            <code className={cn("rounded bg-divider px-1 py-0.5 text-xs text-body", className)} {...rest}>{children}</code>
                           ),
                         }}
                       >
                         {msg.content}
                       </ReactMarkdown>
                     ) : msg.role === "assistant" && loading && i === messages.length - 1 ? (
-                      <span className="inline-flex items-center gap-1 text-slate-400">
+                      <span className="inline-flex items-center gap-1 text-faint">
                         {currentTool ? (
                           <>
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -262,8 +262,8 @@ export function AiChatPage() {
                   </div>
                 </div>
                 {msg.role === "user" && (
-                  <div className="mt-0.5 flex-shrink-0 rounded-full bg-slate-200 p-2">
-                    <User className="h-4 w-4 text-slate-600" />
+                  <div className="mt-0.5 flex-shrink-0 rounded-full bg-divider p-2">
+                    <User className="h-4 w-4 text-secondary" />
                   </div>
                 )}
               </div>
@@ -273,7 +273,7 @@ export function AiChatPage() {
         </div>
 
         {/* 输入区域 */}
-        <div className="border-t border-slate-100 px-5 py-4">
+        <div className="border-t border-subtle px-5 py-4">
           <div className="flex items-center gap-3">
             <input
               ref={inputRef}
@@ -283,13 +283,13 @@ export function AiChatPage() {
               onKeyDown={handleKeyDown}
               placeholder={loading ? "AI 正在分析中..." : "输入你的问题..."}
               disabled={loading || historyLoading}
-              className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 disabled:bg-slate-50"
+              className="flex-1 rounded-lg border border-divider px-4 py-2.5 text-sm outline-none transition placeholder:text-faint focus:border-blue-400 focus:ring-1 focus:ring-blue-400 disabled:bg-canvas"
             />
             {loading ? (
               <button
                 type="button"
                 onClick={stop}
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-500 transition hover:bg-slate-300"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-divider text-muted transition hover:bg-highlight"
                 title="停止生成"
               >
                 <X className="h-4 w-4" />
@@ -299,7 +299,7 @@ export function AiChatPage() {
                 type="button"
                 onClick={() => sendMessage(input)}
                 disabled={!input.trim() || historyLoading}
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-divider disabled:text-faint"
                 title="发送"
               >
                 <Send className="h-4 w-4" />

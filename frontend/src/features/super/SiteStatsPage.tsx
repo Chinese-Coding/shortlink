@@ -44,8 +44,8 @@ function SiteStatsContent() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">全站统计</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold text-heading">全站统计</h1>
+          <p className="mt-1 text-sm text-muted">
             全站所有短链接的访问情况，包含匿名创建、已回收和已下架的链接
           </p>
         </div>
@@ -80,12 +80,12 @@ function SiteStatsContent() {
               <Card key={item.label}>
                 <CardContent className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm text-slate-500">{item.label}</div>
-                    <div className="mt-2 text-2xl font-semibold text-slate-950">
+                    <div className="text-sm text-muted">{item.label}</div>
+                    <div className="mt-2 text-2xl font-semibold text-heading">
                       {(item.value ?? 0).toLocaleString()}
                     </div>
                   </div>
-                  <item.icon className="h-6 w-6 text-blue-600" />
+                  <item.icon className="h-6 w-6 text-accent" />
                 </CardContent>
               </Card>
             ))}
@@ -117,7 +117,7 @@ function TopLinksCard({ stats }: { stats: SiteStatsVO }) {
       <CardContent>
         {stats.topLinks.length ? (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-slate-500">
+            <thead className="border-b border-divider text-muted">
               <tr>
                 <th className="py-2">短链接</th>
                 <th className="py-2">所有者</th>
@@ -127,27 +127,27 @@ function TopLinksCard({ stats }: { stats: SiteStatsVO }) {
             </thead>
             <tbody>
               {stats.topLinks.map((link) => (
-                <tr key={link.fullShortUrl} className="border-b border-slate-100">
+                <tr key={link.fullShortUrl} className="border-b border-subtle">
                   <td className="py-2">
                     <Link
-                      className="block max-w-[220px] truncate text-blue-700 hover:underline"
+                      className="block max-w-[220px] truncate text-accent-strong hover:underline"
                       to={`/dashboard/super/stats/detail?fullShortUrl=${encodeURIComponent(link.fullShortUrl)}`}
                       title="查看这条短链接的统计"
                     >
                       {toAbsoluteShortUrl(link.fullShortUrl)}
                     </Link>
                   </td>
-                  <td className="py-2 text-slate-600">
+                  <td className="py-2 text-secondary">
                     {link.username === "public" ? "匿名创建" : link.username || "已删除"}
                   </td>
-                  <td className="py-2 text-right text-slate-950">{link.pv.toLocaleString()}</td>
-                  <td className="py-2 text-right text-slate-600">{link.uv.toLocaleString()}</td>
+                  <td className="py-2 text-right text-heading">{link.pv.toLocaleString()}</td>
+                  <td className="py-2 text-right text-secondary">{link.uv.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <p className="text-sm text-slate-500">暂无数据</p>
+          <p className="text-sm text-muted">暂无数据</p>
         )}
       </CardContent>
     </Card>
@@ -165,11 +165,11 @@ function HourChart({ hourStats }: { hourStats: number[] }) {
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 480, height: 288 }}>
             <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="hour" interval={2} />
-              <YAxis allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="pv" name="PV" fill="#2563eb" />
+              <CartesianGrid stroke="var(--color-divider)" strokeDasharray="3 3" vertical={false} />
+              <XAxis stroke="var(--color-muted)" dataKey="hour" interval={2} />
+              <YAxis stroke="var(--color-muted)" allowDecimals={false} />
+              <Tooltip cursor={{ fill: "var(--color-subtle)" }} contentStyle={{ backgroundColor: "var(--color-surface)", borderColor: "var(--color-divider)" }} />
+              <Bar dataKey="pv" name="PV" fill="var(--chart-1)" />
             </BarChart>
           </ResponsiveContainer>
         </div>

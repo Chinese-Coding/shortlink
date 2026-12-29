@@ -36,13 +36,13 @@ export function PublicHomePage() {
 
   return (
     <div>
-      <section className="bg-white">
+      <section className="bg-surface">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
           <div className="flex flex-col justify-center">
-            <h1 className="text-4xl font-semibold tracking-normal text-slate-950 sm:text-5xl">
+            <h1 className="text-4xl font-semibold tracking-normal text-heading sm:text-5xl">
               ShortLink
             </h1>
-            <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-600">
+            <p className="mt-4 max-w-2xl text-lg leading-8 text-secondary">
               面向团队和开发者的短链接管理平台，支持创建、分组、回收站、访问统计和 API Token。
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -61,10 +61,10 @@ export function PublicHomePage() {
             ].map((item) => (
               <Card key={item.title}>
                 <CardContent className="flex gap-3">
-                  <item.icon className="mt-1 h-5 w-5 text-blue-600" />
+                  <item.icon className="mt-1 h-5 w-5 text-accent" />
                   <div>
-                    <div className="font-medium text-slate-950">{item.title}</div>
-                    <p className="mt-1 text-sm leading-6 text-slate-500">{item.text}</p>
+                    <div className="font-medium text-heading">{item.title}</div>
+                    <p className="mt-1 text-sm leading-6 text-muted">{item.text}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -98,9 +98,9 @@ export function PublicHomePage() {
               </div>
             </form>
             {result ? (
-              <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                <div className="text-sm font-medium text-emerald-950">创建成功</div>
-                <div className="mt-2 break-all text-base text-emerald-900">{result.fullShortUrl}</div>
+              <div className="mt-5 rounded-lg border border-success-border bg-success-bg p-4">
+                <div className="text-sm font-medium text-success">创建成功</div>
+                <div className="mt-2 break-all text-base text-success">{result.fullShortUrl}</div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <CopyButton text={result.fullShortUrl} />
                   <a

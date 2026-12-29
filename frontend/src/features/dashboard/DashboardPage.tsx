@@ -21,8 +21,8 @@ export function DashboardPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">仪表板</h1>
-          <p className="mt-1 text-sm text-slate-500">短链接、分组和访问数据总览</p>
+          <h1 className="text-2xl font-semibold text-heading">仪表板</h1>
+          <p className="mt-1 text-sm text-muted">短链接、分组和访问数据总览</p>
         </div>
         <div className="flex gap-2">
           <Link className={buttonClassName()} to="/dashboard/links/create">创建链接</Link>
@@ -35,10 +35,10 @@ export function DashboardPage() {
           <Card key={item.label}>
             <CardContent className="flex items-center justify-between">
               <div>
-                <div className="text-sm text-slate-500">{item.label}</div>
-                <div className="mt-2 text-2xl font-semibold text-slate-950">{item.value}</div>
+                <div className="text-sm text-muted">{item.label}</div>
+                <div className="mt-2 text-2xl font-semibold text-heading">{item.value}</div>
               </div>
-              <item.icon className="h-6 w-6 text-blue-600" />
+              <item.icon className="h-6 w-6 text-accent" />
             </CardContent>
           </Card>
         ))}
@@ -55,10 +55,10 @@ export function DashboardPage() {
                 <Link
                   key={group.gid}
                   to={`/dashboard/links?gid=${encodeURIComponent(group.gid)}`}
-                  className="rounded-lg border border-slate-200 p-4 hover:border-blue-300 hover:bg-blue-50"
+                  className="rounded-lg border border-divider p-4 hover:border-accent-hover hover:bg-accent-bg"
                 >
-                  <div className="font-medium text-slate-950">{group.name}</div>
-                  <div className="mt-2 text-sm text-slate-500">{group.linkCount} 个链接</div>
+                  <div className="font-medium text-heading">{group.name}</div>
+                  <div className="mt-2 text-sm text-muted">{group.linkCount} 个链接</div>
                 </Link>
               ))}
             </div>

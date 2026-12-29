@@ -123,7 +123,7 @@ export function ProfilePage() {
               </Field>
             ) : null}
             {updateMutation.error ? (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-error">
                 {updateMutation.error instanceof Error ? updateMutation.error.message : "更新失败"}
               </p>
             ) : null}

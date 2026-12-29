@@ -1,20 +1,76 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: var(--color-slate-50);
+  --color-surface: var(--color-white);
+  --color-subtle: var(--color-slate-100);
+  --color-divider: var(--color-slate-200);
+  --color-highlight: var(--color-slate-300);
+  --color-faint: var(--color-slate-400);
+  --color-muted: var(--color-slate-500);
+  --color-secondary: var(--color-slate-600);
+  --color-body: var(--color-slate-700);
+  --color-strong: var(--color-slate-900);
+  --color-heading: var(--color-slate-950);
+  --color-accent-bg: var(--color-blue-50);
+  --color-accent: var(--color-blue-600);
+  --color-accent-strong: var(--color-blue-700);
+  --color-accent-ring: var(--color-blue-100);
+  --color-accent-border: var(--color-blue-200);
+  --color-accent-hover: var(--color-blue-300);
+  --color-success-bg: var(--color-emerald-50);
+  --color-success: var(--color-emerald-700);
+  --color-success-border: var(--color-emerald-200);
+  --color-error-bg: var(--color-red-50);
+  --color-error: var(--color-red-600);
+  --color-error-border: var(--color-red-200);
+  --color-warning-bg: var(--color-amber-50);
+  --color-warning: var(--color-amber-700);
+}
+
 :root {
   color-scheme: light;
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --border: 214 32% 91%;
-  --primary: 221 83% 53%;
-  --primary-foreground: 0 0% 100%;
-  --destructive: 0 72% 51%;
-  --chart-1: 221 83% 53%;
-  --chart-2: 160 84% 39%;
-  --chart-3: 38 92% 50%;
-  --chart-4: 262 83% 58%;
-  --chart-5: 0 72% 51%;
+  --chart-1: #2563eb;
+  --chart-2: #059669;
+  --chart-3: #d97706;
+  --chart-4: #7c3aed;
+  --chart-5: #dc2626;
+  --chart-6: #0891b2;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: var(--color-slate-950);
+  --color-surface: var(--color-slate-900);
+  --color-subtle: var(--color-slate-800);
+  --color-divider: var(--color-slate-700);
+  --color-highlight: var(--color-slate-600);
+  --color-faint: var(--color-slate-400);
+  --color-muted: var(--color-slate-400);
+  --color-secondary: var(--color-slate-300);
+  --color-body: var(--color-slate-200);
+  --color-strong: var(--color-slate-100);
+  --color-heading: var(--color-slate-50);
+  --color-accent-bg: var(--color-blue-950);
+  --color-accent: var(--color-blue-400);
+  --color-accent-strong: var(--color-blue-300);
+  --color-accent-ring: var(--color-blue-900);
+  --color-accent-border: var(--color-blue-800);
+  --color-accent-hover: var(--color-blue-700);
+  --color-success-bg: var(--color-emerald-950);
+  --color-success: var(--color-emerald-300);
+  --color-success-border: var(--color-emerald-800);
+  --color-error-bg: var(--color-red-950);
+  --color-error: var(--color-red-300);
+  --color-error-border: var(--color-red-800);
+  --color-warning-bg: var(--color-amber-950);
+  --color-warning: var(--color-amber-300);
+  --chart-1: var(--color-blue-400);
+  --chart-2: var(--color-emerald-400);
+  --chart-3: var(--color-amber-400);
+  --chart-4: var(--color-violet-400);
+  --chart-5: var(--color-red-400);
+  --chart-6: var(--color-cyan-400);
 }
 
 * {
@@ -25,16 +81,11 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background: var(--color-surface);
+  color: var(--color-heading);
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
 }
 
 button,

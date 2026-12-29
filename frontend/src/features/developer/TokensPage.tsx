@@ -62,8 +62,8 @@ export function TokensPage() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">API Token</h1>
-        <p className="mt-1 text-sm text-slate-500">创建和管理 Core API 访问令牌</p>
+        <h1 className="text-2xl font-semibold text-heading">API Token</h1>
+        <p className="mt-1 text-sm text-muted">创建和管理 Core API 访问令牌</p>
       </div>
       <Card>
         <CardHeader>
@@ -83,7 +83,7 @@ export function TokensPage() {
               <Textarea value={form.describe} onChange={(event) => update("describe", event.target.value)} />
             </Field>
             {createMutation.error ? (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-error">
                 {createMutation.error instanceof Error ? createMutation.error.message : "创建失败"}
               </p>
             ) : null}
@@ -106,21 +106,21 @@ export function TokensPage() {
               {tokens.map((token) => (
                 <div
                   key={token.id}
-                  className="grid gap-3 rounded-lg border border-slate-200 p-4 md:grid-cols-[1fr_auto]"
+                  className="grid gap-3 rounded-lg border border-divider p-4 md:grid-cols-[1fr_auto]"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <KeyRound className="h-4 w-4 text-blue-600" />
-                      <span className="font-medium text-slate-950">{token.name}</span>
-                      <span className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                      <KeyRound className="h-4 w-4 text-accent" />
+                      <span className="font-medium text-heading">{token.name}</span>
+                      <span className="rounded bg-subtle px-2 py-1 text-xs text-muted">
                         {token.tokenMasked}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-slate-500">{token.describe || "未填写描述"}</p>
-                    <p className="mt-1 text-xs text-slate-400">有效期：{token.validDate || "永久"}</p>
+                    <p className="mt-2 text-sm text-muted">{token.describe || "未填写描述"}</p>
+                    <p className="mt-1 text-xs text-faint">有效期：{token.validDate || "永久"}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <label className="flex items-center gap-2 text-sm text-secondary">
                       <input
                         type="checkbox"
                         checked={token.enableStatus === 0}
@@ -145,7 +145,7 @@ export function TokensPage() {
       </Card>
       <Dialog open={Boolean(plainToken)} title="Token 明文" onClose={() => setPlainToken("")}>
         <div className="grid gap-4">
-          <div className="break-all rounded-md bg-slate-100 p-3 font-mono text-sm text-slate-900">
+          <div className="break-all rounded-md bg-subtle p-3 font-mono text-sm text-strong">
             {plainToken}
           </div>
           <CopyButton text={plainToken} />

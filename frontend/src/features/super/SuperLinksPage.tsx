@@ -127,8 +127,8 @@ function SuperLinksContent() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-950">短链接审查</h1>
-        <p className="mt-1 text-sm text-slate-500">按用户或分组查看短链接，下架违规链接</p>
+        <h1 className="text-2xl font-semibold text-heading">短链接审查</h1>
+        <p className="mt-1 text-sm text-muted">按用户或分组查看短链接，下架违规链接</p>
       </div>
       <Card>
         <CardContent>
@@ -154,7 +154,7 @@ function SuperLinksContent() {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-sm">
-                  <thead className="border-b border-slate-200 text-slate-500">
+                  <thead className="border-b border-divider text-muted">
                     <tr>
                       <th className="py-3">短链接</th>
                       <th className="py-3">原始链接</th>
@@ -165,23 +165,23 @@ function SuperLinksContent() {
                   </thead>
                   <tbody>
                     {links.map((link) => (
-                      <tr key={link.fullShortUrl} className="border-b border-slate-100">
+                      <tr key={link.fullShortUrl} className="border-b border-subtle">
                         <td className="py-3">
-                          <div className="max-w-[240px] truncate font-medium text-slate-950">
+                          <div className="max-w-[240px] truncate font-medium text-heading">
                             {toAbsoluteShortUrl(link.fullShortUrl)}
                           </div>
-                          <div className="mt-1 text-xs text-slate-500">{link.describe || "未填写描述"}</div>
+                          <div className="mt-1 text-xs text-muted">{link.describe || "未填写描述"}</div>
                         </td>
                         <td className="py-3">
                           {/* 审查场景不提供直接打开原始链接的按钮，避免误点恶意地址 */}
-                          <div className="max-w-[340px] truncate text-slate-600" title={link.originUrl}>
+                          <div className="max-w-[340px] truncate text-secondary" title={link.originUrl}>
                             {link.originUrl}
                           </div>
                         </td>
                         <td className="py-3">
                           <LinkStatusBadge status={link.enableStatus} banned={link.banned} />
                         </td>
-                        <td className="py-3 text-slate-500">{formatDateTime(link.createTime)}</td>
+                        <td className="py-3 text-muted">{formatDateTime(link.createTime)}</td>
                         <td className="py-3">
                           <div className="flex justify-end gap-2">
                             <Link
