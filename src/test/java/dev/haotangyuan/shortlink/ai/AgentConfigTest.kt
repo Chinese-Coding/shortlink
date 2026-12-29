@@ -17,7 +17,8 @@ class AgentConfigTest {
             "short-link.ai.api-key=test-key",
             "short-link.ai.model-name=test-model",
             "short-link.ai.base-url=http://localhost",
-            "short-link.ai.max-iters=2"
+            "short-link.ai.max-iters=2",
+            "short-link.ai.enable-thinking=false"
         )
         .withBean(StatsTools::class.java, { mock(StatsTools::class.java) })
         .withBean(InsightTools::class.java, { mock(InsightTools::class.java) })

@@ -24,6 +24,8 @@ import { cn } from "../../lib/cn";
 
 type NavItem = { to: string; label: string; icon: typeof Home; permission?: string };
 
+const AI_CHAT_PATH = "/dashboard/ai-chat";
+
 /** 没有 permission 的入口所有人可见；超管没有 OWN_LINK_MANAGE，看不到管理自己短链接的页面 */
 const navItems: NavItem[] = [
   { to: "/dashboard", label: "仪表板", icon: Home, permission: PERMISSION.OWN_LINK_MANAGE },
@@ -32,7 +34,7 @@ const navItems: NavItem[] = [
   { to: "/dashboard/recycle", label: "回收站", icon: Recycle, permission: PERMISSION.OWN_LINK_MANAGE },
   // 超管看不到自己的统计（没有自己的短链接），改用“系统管理”下的全站统计
   { to: "/dashboard/analytics", label: "数据统计", icon: BarChart3, permission: PERMISSION.OWN_LINK_MANAGE },
-  { to: "/dashboard/ai-chat", label: "AI 运营助手", icon: Sparkles, permission: PERMISSION.OWN_LINK_MANAGE },
+  { to: AI_CHAT_PATH, label: "AI 运营助手", icon: Sparkles, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/developer/token", label: "开发者中心", icon: Code2, permission: PERMISSION.OWN_LINK_MANAGE },
   { to: "/dashboard/profile", label: "个人设置", icon: UserRound },
 ];
@@ -54,7 +56,12 @@ const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
-  const visibleItems = navItems.filter((item) => !item.permission || hasPermission(item.permission));
+  const visibleItems = navItems.filter(
+    (item) =>
+      (!item.permission || hasPermission(item.permission)) &&
+      // 后端没配置模型时不展示 AI 入口
+      (item.to !== AI_CHAT_PATH || user?.aiEnabled),
+  );
   const visibleSuperItems = superNavItems.filter((item) => hasPermission(item.permission));
 
   async function handleLogout() {

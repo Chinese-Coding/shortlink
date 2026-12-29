@@ -62,6 +62,17 @@ springdoc:
   paths-to-match: /api/short-link/v1/**
 
 short-link:
+  # AI 运营助手：没配 SHORTLINK_AI_API_KEY 时前端不显示入口
+  ai:
+    enabled: true
+    api-key: ${SHORTLINK_AI_API_KEY:}
+    model-name: ${SHORTLINK_AI_MODEL:qwen3.5-flash}
+    base-url: ${SHORTLINK_AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+    max-iters: 10
+    # 思考模式（百炼扩展参数），设为空则请求里不带该字段
+    enable-thinking: ${SHORTLINK_AI_ENABLE_THINKING:false}
+    # 每个用户每天的对话次数上限，<=0 表示不限制
+    daily-limit: ${SHORTLINK_AI_DAILY_LIMIT:20}
   mail-verify:
     enable: ${MAIL_VERIFY_ENABLE:false}
   domain:

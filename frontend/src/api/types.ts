@@ -17,6 +17,8 @@ export type UserVO = {
   role?: string;
   /** 当前角色拥有的权限码 */
   permissions?: string[];
+  /** AI 运营助手是否可用 */
+  aiEnabled?: boolean;
 };
 
 export type UserRegisterReq = {

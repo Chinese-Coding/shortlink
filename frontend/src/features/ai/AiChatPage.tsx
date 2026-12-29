@@ -3,9 +3,24 @@ import { Send, Loader2, Bot, User, Plus, Trash2, MessageSquare, Sparkles, X } fr
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "../../lib/cn";
+import { useAuth } from "../../store/auth";
 import { formatTime, QUICK_QUESTIONS, TOOL_LABELS, useAiChat } from "./useAiChat";
 
+/** 直接访问地址时，未配置模型要给出说明，而不是让用户发了消息才报错 */
 export function AiChatPage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  if (!user.aiEnabled) {
+    return (
+      <div className="rounded-xl border border-divider bg-surface py-16 text-center text-sm text-muted">
+        AI 运营助手未启用
+      </div>
+    );
+  }
+  return <AiChat />;
+}
+
+function AiChat() {
   const {
     sessionId,
     sessions,

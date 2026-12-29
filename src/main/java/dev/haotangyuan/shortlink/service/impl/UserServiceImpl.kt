@@ -62,6 +62,12 @@ class UserServiceImpl(
     @field:Value($$"${short-link.session-ttl-minutes:30}")
     private var sessionTtlMinutes: Int = 0
 
+    @field:Value($$"${short-link.ai.enabled:false}")
+    private var aiEnabled: Boolean = false
+
+    @field:Value($$"${short-link.ai.api-key:}")
+    private var aiApiKey: String = ""
+
     override fun getByUsername(username: String): UserVO {
         if (UserContext.getUsername() != username) {
             throw ClientException("无权查看其他用户的信息")
@@ -76,6 +82,7 @@ class UserServiceImpl(
         val role = Role.fromCode(userDO.role)
         result.role = role.code
         result.permissions = role.permissions.map { it.code }
+        result.aiEnabled = aiEnabled && aiApiKey.isNotBlank()
         return result
     }
 

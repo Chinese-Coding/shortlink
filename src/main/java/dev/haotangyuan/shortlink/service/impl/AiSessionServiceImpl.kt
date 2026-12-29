@@ -40,9 +40,7 @@ class AiSessionServiceImpl(
         }
         // 不存在则创建
         val session = AiSessionDO(
-            sessionId = sessionId,
-            username = username,
-            title = "新对话",
+            sessionId = sessionId, username = username, title = "新对话"
         )
         if (baseMapper.insert(session) < 1) {
             throw ClientException("创建会话失败")
@@ -74,9 +72,7 @@ class AiSessionServiceImpl(
             .orderByAsc(AiMessageDO::id)
         return aiMessageMapper.selectList(qw).map { m ->
             AiMessageVO(
-                role = m.role,
-                content = m.content,
-                createTime = m.createTime,
+                role = m.role, content = m.content, createTime = m.createTime
             )
         }
     }
@@ -88,9 +84,7 @@ class AiSessionServiceImpl(
             throw ClientException("消息内容不正确")
         }
         val message = AiMessageDO(
-            sessionId = sessionId,
-            role = role,
-            content = content,
+            sessionId = sessionId, role = role, content = content
         )
         if (aiMessageMapper.insert(message) < 1) {
             throw ClientException("保存消息失败")

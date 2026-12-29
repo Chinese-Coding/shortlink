@@ -46,4 +46,9 @@ data class UserVO(
      * 当前角色拥有的权限码，前端按权限码而不是角色控制按钮
      */
     var permissions: List<String> = emptyList(),
+
+    /**
+     * AI 运营助手是否可用（已开启且配置了 API Key），前端据此决定是否展示入口
+     */
+    var aiEnabled: Boolean = false,
 )
