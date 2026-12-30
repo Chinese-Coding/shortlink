@@ -32,7 +32,8 @@ interface LinkDeviceStatsMapper : BaseMapper<LinkDeviceStatsDO> {
                 NOW(), NOW(), 0
             )
             ON CONFLICT (full_short_url, stats_date, device) DO UPDATE SET
-                cnt = t_link_device_stats.cnt + EXCLUDED.cnt
+                cnt = t_link_device_stats.cnt + EXCLUDED.cnt,
+                update_time = NOW()
             """)
     fun shortLinkDeviceStats(@Param("linkDeviceStats") linkDeviceStatsDO: LinkDeviceStatsDO)
 

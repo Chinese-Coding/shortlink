@@ -30,7 +30,9 @@
   - 删除会话后，会话的 `update_time` 再次更新，2 条消息的 `update_time` 晚于 `create_time`。
   - 删除 Token（先查后改）后，`update_time` 由 16:55:22 变为 16:55:24。
 
+- 2026-12-30 在 `strictUpdateFill` 版本上复测：Token 停用、启用、删除后 `update_time` 均刷新。AI 会话的几项没有复测。
+
 ## 遗留问题
 
 - 没有为本次改动新增单元测试。
-- 没有单独验证 `updateSessionTitle`，也没有验证 Token 启停。
+- 没有单独验证 `updateSessionTitle`，Token 启停已在 2026-12-30 验证。

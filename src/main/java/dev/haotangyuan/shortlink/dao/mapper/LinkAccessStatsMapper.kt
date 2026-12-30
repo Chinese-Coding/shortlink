@@ -40,7 +40,8 @@ interface LinkAccessStatsMapper : BaseMapper<LinkAccessStatsDO> {
             ON CONFLICT (full_short_url, stats_date, stats_hour) DO UPDATE SET
                 pv = t_link_access_stats.pv + EXCLUDED.pv,
                 uv = t_link_access_stats.uv + EXCLUDED.uv,
-                uip = t_link_access_stats.uip + EXCLUDED.uip
+                uip = t_link_access_stats.uip + EXCLUDED.uip,
+                update_time = NOW()
             """)
     fun shortLinkAccessStats(@Param("linkAccessStats") linkAccessStatsDO: LinkAccessStatsDO)
 

@@ -35,7 +35,8 @@ interface LinkLocaleStatsMapper : BaseMapper<LinkLocaleStatsDO> {
                 NOW(), NOW(), 0
             )
             ON CONFLICT (full_short_url, stats_date, adcode, province) DO UPDATE SET
-                cnt = t_link_locale_stats.cnt + EXCLUDED.cnt
+                cnt = t_link_locale_stats.cnt + EXCLUDED.cnt,
+                update_time = NOW()
             """)
     fun shortLinkLocaleStats(@Param("linkLocaleStats") linkLocaleStatsDO: LinkLocaleStatsDO)
 
