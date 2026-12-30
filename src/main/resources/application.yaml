@@ -109,8 +109,12 @@ short-link:
         - jianshu.com
   ai:
     enabled: true
-    model-name: mimo-v2.5
+    model-name: qwen3.5-flash
     api-key: ${SHORTLINK_AI_API_KEY:}
-    base-url: https://api.xiaomimimo.com/v1
+    base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
     max-iters: 10
+    # 思考模式（百炼扩展参数），设为空则请求里不带该字段
+    enable-thinking: ${SHORTLINK_AI_ENABLE_THINKING:false}
+    # 每个用户每天的对话次数上限，<=0 表示不限制
+    daily-limit: ${SHORTLINK_AI_DAILY_LIMIT:20}
   session-ttl-minutes: ${SHORTLINK_SESSION_TTL:30}

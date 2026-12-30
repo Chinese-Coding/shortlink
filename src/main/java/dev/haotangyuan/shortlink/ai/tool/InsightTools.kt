@@ -37,18 +37,9 @@ class InsightTools(
             "当用户问'流量有没有异常'、'点击量为什么下降'等问题时使用此工具。"
     )
     fun detectAnomalies(
-        @ToolParam(
-            name = "gid",
-            description = "分组标识"
-        ) gid: String?,
-        @ToolParam(
-            name = "startDate",
-            description = "检测开始日期，格式 yyyy-MM-dd"
-        ) startDate: String?,
-        @ToolParam(
-            name = "endDate",
-            description = "检测结束日期，格式 yyyy-MM-dd"
-        ) endDate: String?,
+        @ToolParam(name = "gid", description = "分组标识") gid: String?,
+        @ToolParam(name = "startDate", description = "检测开始日期，格式 yyyy-MM-dd") startDate: String?,
+        @ToolParam(name = "endDate", description = "检测结束日期，格式 yyyy-MM-dd") endDate: String?,
         runtimeContext: RuntimeContext?,
     ): String {
         return runAsUser(runtimeContext, "detect_anomalies", "检测失败") {
@@ -167,10 +158,7 @@ class InsightTools(
             "当用户问'有没有失效链接'、'检查链接健康'、'清理僵尸链接'时使用此工具。"
     )
     fun getLinkHealth(
-        @ToolParam(
-            name = "gid",
-            description = "分组标识"
-        ) gid: String?,
+        @ToolParam(name = "gid", description = "分组标识") gid: String?,
         runtimeContext: RuntimeContext?,
     ): String {
         return runAsUser(runtimeContext, "get_link_health", "检查失败") {
@@ -242,10 +230,7 @@ class InsightTools(
     }
 
     private fun runAsUser(
-        runtimeContext: RuntimeContext?,
-        operation: String,
-        failureMessage: String,
-        action: () -> String,
+        runtimeContext: RuntimeContext?, operation: String, failureMessage: String, action: () -> String
     ): String {
         val username = runtimeContext?.userId
         if (username.isNullOrBlank()) {

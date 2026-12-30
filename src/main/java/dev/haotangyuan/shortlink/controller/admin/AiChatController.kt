@@ -1,6 +1,7 @@
 package dev.haotangyuan.shortlink.controller.admin
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import dev.haotangyuan.shortlink.ai.AiQuotaService
 import dev.haotangyuan.shortlink.common.biz.user.UserContext
 import dev.haotangyuan.shortlink.common.convention.exception.ClientException
 import dev.haotangyuan.shortlink.common.convention.result.Result
@@ -45,6 +46,7 @@ class AiChatController(
     private val analyticsAgentProvider: ObjectProvider<ReActAgent>,
     private val aiSessionService: AiSessionService,
     private val objectMapper: ObjectMapper,
+    private val aiQuotaService: AiQuotaService,
 ) {
 
     /**
@@ -102,6 +104,21 @@ class AiChatController(
                 )
                 emitter.complete()
             } catch (ignored: IOException) {
+            }
+            return emitter
+        }
+
+        // 额度检查放在创建会话和保存消息之前，超额请求不落库。
+        // 用 SSE error 事件返回：普通异常响应是 200 的 JSON，前端按事件流解析会静默丢掉提示
+        if (!aiQuotaService.tryAcquire(username)) {
+            try {
+                emitter.send(
+                    SseEmitter.event().name("error")
+                        .data(objectMapper.writeValueAsString("今日 AI 对话次数已达上限（${aiQuotaService.dailyLimit} 次），请明天再试"))
+                )
+                emitter.complete()
+            } catch (e: IOException) {
+                emitter.completeWithError(e)
             }
             return emitter
         }

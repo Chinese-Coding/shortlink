@@ -166,6 +166,14 @@ cd frontend && npm install && npm run dev
 
 临时排查时，在 `.env` 中设置 `API_DOCS_ENABLED=true` 并重建应用容器，同时去掉 `Caddyfile` 里对应的 404 规则（边缘还有一层拦截），排查完记得改回来。
 
+### 可选启用 AI 运营助手
+
+在 `.env` 中设置 `SHORTLINK_AI_API_KEY`，再重建应用容器。没有配置时侧边栏不显示入口。
+
+- 模型服务需兼容 OpenAI 接口，默认是阿里云百炼的通义千问，可用 `SHORTLINK_AI_MODEL`、`SHORTLINK_AI_BASE_URL` 更换。
+- 默认关闭思考模式（`SHORTLINK_AI_ENABLE_THINKING=false`）。换用不认识 `enable_thinking` 参数的服务时，把它设为空。
+- `SHORTLINK_AI_DAILY_LIMIT` 是每个用户每天的对话次数上限，默认 20，`<=0` 表示不限制。这是按用户的限制，没有全站总量上限。
+
 ### 可选启用虚拟线程
 
 本地运行时，在启动命令前设置 `SPRING_THREADS_VIRTUAL_ENABLED=true`。Docker Compose 部署可在 `.env` 中设置同名变量，再重建应用容器。默认关闭。启用后，Spring Boot 会为 Tomcat 请求处理和自动配置的调度器使用虚拟线程。Redis Stream 的消费者并发度仍由应用的消费者线程池配置决定。

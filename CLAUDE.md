@@ -121,6 +121,12 @@ Redis Stream + Consumer Group 异步处理统计。`StatsConsumer` 消费后通�
 - 邮箱统一 `MailAddressUtil.normalize`（trim + 小写）后再存库、查重、拼 key。mail 列是 ShardingSphere AES 加密列，等值查询可用，但没有唯一索引。
 - 容器里没有 `JavaMailSender`（没配 `spring.mail.host`）时只把验证码打印到日志，本地 `application.yaml` 就是这种情况；Docker 配置走阿里云邮件推送 SMTP（`smtpdm.aliyun.com:465`，SSL），发件人即 `MAIL_USERNAME`（控制台创建的发信地址）。
 
+### AI 运营助手
+
+- `short-link.ai.enabled` 且 `api-key` 非空才算可用。`GET /user/{username}` 返回 `aiEnabled`，前端据此显示入口。
+- 按用户每日额度：`AiQuotaService` + `lua/ai_quota.lua`，key 为 `short-link:ai:daily:{yyyyMMdd}:{username}`。按对话请求计数，模型调用失败不退回。超额通过 SSE `error` 事件返回。
+- Docker 部署只读 `docker/application-docker.yaml`，新增配置项要同时改它和本地 `application.yaml`。
+
 ## Environment Variables
 
 See `.env.example`. Key ones:
@@ -129,6 +135,7 @@ See `.env.example`. Key ones:
 - `SERVER_PORT` — 默认 8068
 - `SHORTLINK_DOMAIN`、`SHORTLINK_SCHEME` — 短链接域名和返回给前端的协议（`short-link.domain.scheme`，默认 http，前面有 HTTPS 反向代理时设为 https）
 - `MAIL_VERIFY_ENABLE`、`MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD` — 注册邮箱验证码（SMTP）
+- `SHORTLINK_AI_API_KEY`、`SHORTLINK_AI_MODEL`、`SHORTLINK_AI_BASE_URL`、`SHORTLINK_AI_ENABLE_THINKING`、`SHORTLINK_AI_DAILY_LIMIT` — AI 运营助手
 - `API_DOCS_ENABLED` — 接口文档开关（`/v3/api-docs`、Swagger UI、`/scalar.html`），Docker 默认 false，本地默认 true
 
 ## Conventions

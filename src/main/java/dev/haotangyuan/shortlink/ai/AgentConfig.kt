@@ -3,6 +3,7 @@ package dev.haotangyuan.shortlink.ai
 import dev.haotangyuan.shortlink.ai.tool.InsightTools
 import dev.haotangyuan.shortlink.ai.tool.StatsTools
 import io.agentscope.core.ReActAgent
+import io.agentscope.core.model.GenerateOptions
 import io.agentscope.core.model.OpenAIChatModel
 import io.agentscope.core.tool.Toolkit
 import org.slf4j.LoggerFactory
@@ -42,6 +43,7 @@ class AgentConfig {
         @Value($$"${short-link.ai.model-name}") modelName: String,
         @Value($$"${short-link.ai.base-url}") baseUrl: String,
         @Value($$"${short-link.ai.max-iters:10}") maxIters: Int,
+        @Value($$"${short-link.ai.enable-thinking:}") enableThinking: String,
     ): ReActAgent? {
         if (apiKey.isNullOrBlank()) {
             log.warn(
@@ -61,6 +63,7 @@ class AgentConfig {
                     .apiKey(apiKey)
                     .modelName(modelName)
                     .baseUrl(baseUrl)
+                    .generateOptions(generateOptions(enableThinking))
                     .build()
             )
             .toolkit(analyticsToolkit)
@@ -69,6 +72,18 @@ class AgentConfig {
 
         log.debug("AI Copilot Agent 初始化完成，模型: {}, 端点: {}, 最大迭代: {}", modelName, baseUrl, maxIters)
         return agent
+    }
+
+    /**
+     * enable_thinking 是百炼等服务的扩展参数，不是 OpenAI 标准字段；
+     * 配置为空时不发送，避免不认识它的服务报错
+     */
+    private fun generateOptions(enableThinking: String): GenerateOptions {
+        val options = GenerateOptions.builder()
+        if (enableThinking.isNotBlank()) {
+            options.additionalBodyParam("enable_thinking", enableThinking.trim().toBoolean())
+        }
+        return options.build()
     }
 
     companion object {

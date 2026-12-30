@@ -176,5 +176,11 @@ open class RedisKeyConstant {
          * 与 C# 版共用同一个 key
          */
         const val USERNAME_BLOOM_FILTER_KEY: String = "short-link:bloom:username"
+
+        /**
+         * 用户当天的 AI 对话次数。
+         * 格式：short-link:ai:daily:{yyyyMMdd}:{username}
+         */
+        const val AI_CHAT_DAILY_KEY: String = "short-link:ai:daily:%s:%s"
     }
 }

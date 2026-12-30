@@ -35,26 +35,16 @@ class StatsTools(
     @Tool(
         name = "get_link_stats",
         description = "查询单条短链接在指定日期范围内的多维度统计数据，包括 PV/UV/UIP、每日趋势、" +
-            "小时分布、地区分布、浏览器分布、操作系统分布、设备类型、网络类型、" +
-            "新老访客比例、高频访问 IP 等。当用户询问某条短链的数据表现时使用此工具。"
+                "小时分布、地区分布、浏览器分布、操作系统分布、设备类型、网络类型、" +
+                "新老访客比例、高频访问 IP 等。当用户询问某条短链的数据表现时使用此工具。"
     )
     fun getLinkStats(
         @ToolParam(
-            name = "fullShortUrl",
-            description = "短链接地址，例如 '127.0.0.1:8068/abc123'（不含 http://）"
+            name = "fullShortUrl", description = "短链接地址，例如 '127.0.0.1:8068/abc123'（不含 http://）"
         ) fullShortUrl: String?,
-        @ToolParam(
-            name = "gid",
-            description = "该短链所属的分组标识"
-        ) gid: String?,
-        @ToolParam(
-            name = "startDate",
-            description = "统计开始日期，格式 yyyy-MM-dd"
-        ) startDate: String?,
-        @ToolParam(
-            name = "endDate",
-            description = "统计结束日期，格式 yyyy-MM-dd"
-        ) endDate: String?,
+        @ToolParam(name = "gid", description = "该短链所属的分组标识") gid: String?,
+        @ToolParam(name = "startDate", description = "统计开始日期，格式 yyyy-MM-dd") startDate: String?,
+        @ToolParam(name = "endDate", description = "统计结束日期，格式 yyyy-MM-dd") endDate: String?,
         runtimeContext: RuntimeContext?,
     ): String {
         return runAsUser(runtimeContext, "get_link_stats", "查询失败") {
@@ -94,22 +84,13 @@ class StatsTools(
     @Tool(
         name = "get_group_stats",
         description = "查询某个分组下所有短链接在指定日期范围内的聚合统计数据。" +
-            "当用户询问某个分组/类别的整体数据表现时使用此工具。" +
-            "如果用户没有指定分组，可以先用 list_groups 工具获取分组列表。"
+                "当用户询问某个分组/类别的整体数据表现时使用此工具。" +
+                "如果用户没有指定分组，可以先用 list_groups 工具获取分组列表。"
     )
     fun getGroupStats(
-        @ToolParam(
-            name = "gid",
-            description = "分组标识"
-        ) gid: String?,
-        @ToolParam(
-            name = "startDate",
-            description = "统计开始日期，格式 yyyy-MM-dd"
-        ) startDate: String?,
-        @ToolParam(
-            name = "endDate",
-            description = "统计结束日期，格式 yyyy-MM-dd"
-        ) endDate: String?,
+        @ToolParam(name = "gid", description = "分组标识") gid: String?,
+        @ToolParam(name = "startDate", description = "统计开始日期，格式 yyyy-MM-dd") startDate: String?,
+        @ToolParam(name = "endDate", description = "统计结束日期，格式 yyyy-MM-dd") endDate: String?,
         runtimeContext: RuntimeContext?,
     ): String {
         return runAsUser(runtimeContext, "get_group_stats", "查询失败") {
@@ -146,22 +127,13 @@ class StatsTools(
     @Tool(
         name = "compare_links",
         description = "横向对比某个分组下多条短链接在指定日期范围内的表现，" +
-            "返回每条短链的 PV、UV、UIP 等核心指标排名。" +
-            "当用户询问'哪条链接表现最好/最差'、'链接对比'时使用此工具。"
+                "返回每条短链的 PV、UV、UIP 等核心指标排名。" +
+                "当用户询问'哪条链接表现最好/最差'、'链接对比'时使用此工具。"
     )
     fun compareLinks(
-        @ToolParam(
-            name = "gid",
-            description = "分组标识"
-        ) gid: String?,
-        @ToolParam(
-            name = "startDate",
-            description = "统计开始日期，格式 yyyy-MM-dd"
-        ) startDate: String?,
-        @ToolParam(
-            name = "endDate",
-            description = "统计结束日期，格式 yyyy-MM-dd"
-        ) endDate: String?,
+        @ToolParam(name = "gid", description = "分组标识") gid: String?,
+        @ToolParam(name = "startDate", description = "统计开始日期，格式 yyyy-MM-dd") startDate: String?,
+        @ToolParam(name = "endDate", description = "统计结束日期，格式 yyyy-MM-dd") endDate: String?,
         runtimeContext: RuntimeContext?,
     ): String {
         return runAsUser(runtimeContext, "compare_links", "查询失败") {
@@ -214,7 +186,7 @@ class StatsTools(
     @Tool(
         name = "list_groups",
         description = "列出当前用户的所有短链接分组，返回分组标识（gid）和分组名称。" +
-            "当用户没有指定具体分组、或需要查看有哪些分组时使用此工具。"
+                "当用户没有指定具体分组、或需要查看有哪些分组时使用此工具。"
     )
     fun listGroups(runtimeContext: RuntimeContext?): String {
         return runAsUser(runtimeContext, "list_groups", "查询失败") {
@@ -230,10 +202,7 @@ class StatsTools(
     }
 
     private fun runAsUser(
-        runtimeContext: RuntimeContext?,
-        operation: String,
-        failureMessage: String,
-        action: () -> String,
+        runtimeContext: RuntimeContext?, operation: String, failureMessage: String, action: () -> String
     ): String {
         val username = runtimeContext?.userId
         if (username.isNullOrBlank()) {
