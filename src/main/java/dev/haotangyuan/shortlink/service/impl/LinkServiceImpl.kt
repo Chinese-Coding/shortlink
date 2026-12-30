@@ -265,6 +265,8 @@ class LinkServiceImpl(
                     else linkUtil.getFavicon(linkUpdateReqDTO.originUrl),
                     delTime = 0L,
                 )
+                // 换分组是删旧插新，要带上原创建时间，否则自动填充会写成当前时间
+                linkDO.createTime = hasLinkDO.createTime
                 if (baseMapper.insert(linkDO) < 1) {
                     throw ClientException("短链接更新失败，请稍后重试")
                 }
