@@ -20,4 +20,4 @@
 
 ## 遗留问题
 
-- `t_link_locale_stats` 的唯一约束包含 `adcode`。代码里只有高德客户端给 `adcode` 赋值，默认的 `local` 解析下 `adcode` 为 `NULL`。`NULL` 互不相等，所以每次访问都插入新行。本地库现有的地区记录 `adcode` 全部为 `NULL`。本次未修复。
+- `t_link_locale_stats` 的唯一约束包含 `adcode`。代码里只有高德客户端给 `adcode` 赋值，默认的 `local` 解析下 `adcode` 为 `NULL`。`NULL` 互不相等，所以每次访问都插入新行。本地库现有的地区记录 `adcode` 全部为 `NULL`。已在后续提交中修复，见 `2026-12-30-地区统计重复插入.md`。历史重复行未合并。

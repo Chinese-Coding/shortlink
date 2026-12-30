@@ -202,7 +202,8 @@ class LinkStatsSaver(
                 cnt = 1,
                 province = geoInfo.province,
                 city = geoInfo.city,
-                adcode = geoInfo.adcode,
+                // adcode 在唯一约束里，NULL 互不相等会导致 ON CONFLICT 不触发
+                adcode = geoInfo.adcode ?: "Unknown",
                 country = geoInfo.country,
             )
         )
