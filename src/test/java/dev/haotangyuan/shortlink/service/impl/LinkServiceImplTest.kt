@@ -148,6 +148,8 @@ class LinkServiceImplTest {
             totalUv = 1,
             totalUip = 1,
         )
+        val createTime = Date(System.currentTimeMillis() - 86_400_000L)
+        existing.createTime = createTime
         `when`(linkMapper.selectOne(anyNonNull<Wrapper<LinkDO>>())).thenReturn(existing)
         `when`(linkMapper.update(anyNonNull<LinkDO>(), anyNonNull<Wrapper<LinkDO>>())).thenReturn(1)
         `when`(linkMapper.insert(anyNonNull<LinkDO>())).thenReturn(1)
@@ -170,6 +172,7 @@ class LinkServiceImplTest {
         val insertedLink = ArgumentCaptor.forClass(LinkDO::class.java)
         verify(linkMapper).insert(insertedLink.capture())
         assertEquals("short.example", insertedLink.value.domain)
+        assertEquals(createTime, insertedLink.value.createTime)
     }
 
     @Test

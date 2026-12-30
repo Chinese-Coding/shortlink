@@ -34,7 +34,8 @@ interface LinkOsStatsMapper : BaseMapper<LinkOsStatsDO> {
                 NOW(), NOW(), 0
             )
             ON CONFLICT (full_short_url, stats_date, os) DO UPDATE SET
-                cnt = t_link_os_stats.cnt + EXCLUDED.cnt
+                cnt = t_link_os_stats.cnt + EXCLUDED.cnt,
+                update_time = NOW()
             """)
     fun shortLinkOsStats(@Param("linkOsStats") linkOsStatsDO: LinkOsStatsDO)
 

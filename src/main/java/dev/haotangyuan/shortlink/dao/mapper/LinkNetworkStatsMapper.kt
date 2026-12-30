@@ -32,7 +32,8 @@ interface LinkNetworkStatsMapper : BaseMapper<LinkNetworkStatsDO> {
                 NOW(), NOW(), 0
             )
             ON CONFLICT (full_short_url, stats_date, network) DO UPDATE SET
-                cnt = t_link_network_stats.cnt + EXCLUDED.cnt
+                cnt = t_link_network_stats.cnt + EXCLUDED.cnt,
+                update_time = NOW()
             """)
     fun shortLinkNetworkStats(@Param("linkNetworkStats") linkNetworkStatsDO: LinkNetworkStatsDO)
 

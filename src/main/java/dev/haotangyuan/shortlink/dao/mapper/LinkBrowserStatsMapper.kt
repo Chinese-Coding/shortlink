@@ -32,7 +32,8 @@ interface LinkBrowserStatsMapper : BaseMapper<LinkBrowserStatsDO> {
                 NOW(), NOW(), 0
             )
             ON CONFLICT (full_short_url, stats_date, browser) DO UPDATE SET
-                cnt = t_link_browser_stats.cnt + EXCLUDED.cnt
+                cnt = t_link_browser_stats.cnt + EXCLUDED.cnt,
+                update_time = NOW()
             """)
     fun shortLinkBrowserStats(@Param("linkBrowserStats") linkBrowserStatsDO: LinkBrowserStatsDO)
 

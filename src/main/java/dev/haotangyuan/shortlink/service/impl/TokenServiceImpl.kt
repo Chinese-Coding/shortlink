@@ -87,6 +87,7 @@ class TokenServiceImpl(
         }
         deleteRedisMapping(token.tokenHash)
         token.delFlag = 1
+        token.updateTime = null
         if (baseMapper.updateById(token) < 1) {
             throw ClientException("删除令牌失败")
         }
@@ -99,6 +100,8 @@ class TokenServiceImpl(
         if (token == null || token.username != username || token.delFlag != 0) {
             throw ClientException("令牌不存在")
         }
+        // 清掉查出来的旧时间，让自动填充写入当前时间
+        token.updateTime = null
         if (enable == true) {
             val validDate = token.validDate
             if (validDate != null && validDate.time <= System.currentTimeMillis()) {
