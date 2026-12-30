@@ -17,6 +17,7 @@ class MyMetaObjectHandler : MetaObjectHandler {
     }
 
     override fun updateFill(metaObject: MetaObject) {
-        strictInsertFill(metaObject, "updateTime", { Date() }, Date::class.java)
+        // strict 系列只填 null：先查后改的实体要在更新前把 updateTime 置为 null
+        strictUpdateFill(metaObject, "updateTime", { Date() }, Date::class.java)
     }
 }

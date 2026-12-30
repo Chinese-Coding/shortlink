@@ -95,12 +95,11 @@ class AiSessionServiceImpl(
         if (aiMessageMapper.insert(message) < 1) {
             throw ClientException("保存消息失败")
         }
-        // 更新会话的 update_time
+        // 更新会话的 update_time：传空实体触发自动填充
         val uw = KtUpdateWrapper(AiSessionDO::class.java)
             .eq(AiSessionDO::sessionId, sessionId)
             .eq(AiSessionDO::delFlag, 0)
-            .setSql("update_time = NOW()")
-        if (baseMapper.update(null, uw) < 1) {
+        if (baseMapper.update(AiSessionDO(), uw) < 1) {
             throw ClientException("会话不存在")
         }
     }
@@ -110,7 +109,7 @@ class AiSessionServiceImpl(
             .eq(AiSessionDO::sessionId, sessionId)
             .eq(AiSessionDO::delFlag, 0)
             .set(AiSessionDO::title, title)
-        baseMapper.update(null, uw)
+        baseMapper.update(AiSessionDO(), uw)
     }
 
     @Transactional(rollbackFor = [Exception::class])
@@ -120,14 +119,14 @@ class AiSessionServiceImpl(
         val suw = KtUpdateWrapper(AiSessionDO::class.java)
             .eq(AiSessionDO::sessionId, sessionId)
             .set(AiSessionDO::delFlag, 1)
-        if (baseMapper.update(null, suw) < 1) {
+        if (baseMapper.update(AiSessionDO(), suw) < 1) {
             throw ClientException("会话不存在")
         }
         // 逻辑删除消息
         val muw = KtUpdateWrapper(AiMessageDO::class.java)
             .eq(AiMessageDO::sessionId, sessionId)
             .set(AiMessageDO::delFlag, 1)
-        aiMessageMapper.update(null, muw)
+        aiMessageMapper.update(AiMessageDO(), muw)
     }
 
     override fun getMessageCount(sessionId: String): Long {
